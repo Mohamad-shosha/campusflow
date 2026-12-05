@@ -4,12 +4,12 @@
 ---
 
 <p align="center">
-  <img src="public/assets/branding/fbsu-logo.png" alt="Fahad Bin Sultan University Logo" width="170" />
+  <img src="docs/assets/branding/fbsu-logo.png" alt="Fahad Bin Sultan University Logo" width="165" />
 </p>
 
 <p align="center">
   <strong>Fahad Bin Sultan University (FBSU) — Tabuk, Kingdom of Saudi Arabia</strong><br>
-  <em>An all-in-one smart campus ecosystem orchestrating AI-powered parking management, peer-to-peer student economic empowerment, and automated academic resource reservation.</em>
+  <em>An all-in-one smart campus ecosystem orchestrating AI-powered parking management, eco-shuttle transit, peer-to-peer student economic empowerment, and automated academic resource reservation.</em>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
     <img src="https://img.shields.io/badge/Java-21%20LTS-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21 LTS" />
   </a>
   <a href="#8-technology-stack">
-    <img src="https://img.shields.io/badge/Spring%20Boot-3.3.4-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 3.3.4" />
+    <img src="https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 3.5.16" />
   </a>
   <a href="#8-technology-stack">
     <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19" />
@@ -33,7 +33,10 @@
   <a href="#8-technology-stack">
     <img src="https://img.shields.io/badge/PostgreSQL-15-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 15" />
   </a>
-  <a href="#8-technology-stack">
+  <a href="#18-testing">
+    <img src="https://img.shields.io/badge/Playwright-E2E%20Verified-2EAD33?style=for-the-badge&logo=playwright&logoColor=white" alt="Playwright E2E Verified" />
+  </a>
+  <a href="#15-docker-setup">
     <img src="https://img.shields.io/badge/Docker-Compose%20Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Ready" />
   </a>
   <a href="#21-security">
@@ -86,16 +89,17 @@ CampusFlow transforms Fahad Bin Sultan University into an autonomous, cashless, 
 
 ## 2. Project Overview
 
-**CampusFlow** is an enterprise-grade university operating system architected as a clean **Modular Monolith** in **Java 21 LTS** and **Spring Boot 3.3.4**, paired with a reactive **React 19 + TypeScript** single-page application.
+**CampusFlow** is an enterprise-grade university operating system architected as a clean **Modular Monolith** in **Java 21 LTS** and **Spring Boot 3.5.16**, paired with a reactive **React 19 + TypeScript** single-page application.
 
 | Metric | Target Specification | Live Status |
 | :--- | :--- | :--- |
 | **Institutional Affiliation** | Fahad Bin Sultan University (FBSU) | Tabuk, Saudi Arabia |
-| **System Architecture** | Domain-Driven Modular Monolith | 8 autonomous business modules |
-| **Database Engine** | PostgreSQL 15 with 14 Flyway Migrations | 21 relational tables |
-| **Parking Capacity** | 30 live IoT spots across 4 academic zones | Real-time sensor telemetry |
-| **Gate Ingress Speed** | Sub-2.0s Saudi ALPR OCR recognition | 98.4%+ license plate accuracy |
-| **Peer Tutoring Economy** | 70.00 SAR / hour standardized rate | Escrow-backed wallet transfer |
+| **System Architecture** | Domain-Driven Modular Monolith | 10 autonomous business modules |
+| **Database Engine** | PostgreSQL 15 with 21 Flyway Migrations (`V1`–`V21`) | Versioned relational schema |
+| **Parking Capacity** | 40 live IoT bays across 5 campus zones (A–E) | Real-time sensor telemetry & top-down UI |
+| **Eco-Shuttle Transit** | 3 pure-electric campus shuttles across 3 routes | Live ETA, occupancy & QR boarding passes |
+| **Gate Ingress Engine** | Saudi ALPR optical plate recognition & history | Live database validation & access logs |
+| **Peer Tutoring Economy** | 70.00 SAR / hour standardized rate | Escrow-backed wallet transfer & reviews |
 | **Concurrency Safeguard** | GiST exclusion constraints (`tstzrange`) | Zero overlapping reservations |
 
 ---
@@ -126,26 +130,27 @@ Prior to the deployment of CampusFlow, campus logistics and resource distributio
 ## 5. Key Features
 
 ```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                          CAMPUSFLOW CORE FUNCTIONAL PILLARS                            │
-├─────────────────────┬─────────────────────┬─────────────────────┬──────────────────────┤
-│  🚗 SMART PARKING   │  🎓 PEER TUTORING   │  👨‍🏫 OFFICE HOURS    │  💳 CAMPUS WALLET    │
-│  & ALPR GATE        │  & STUDENT ECONOMY  │  & DEAN'S HUB       │  & TUITION LEDGER    │
-├─────────────────────┼─────────────────────┼─────────────────────┼──────────────────────┤
-│ • 30-Spot IoT Grid  │ • 70 SAR / Hour     │ • Direct Dean Chat  │ • Double-Entry Ledger│
-│ • Sub-2s ALPR OCR   │ • Tuition Offset    │ • Topic Categories  │ • ZATCA Tax Receipts │
-│ • AI Flex-Share     │ • Escrow Protection │ • Auto Notifications│ • Balance Protection │
-└─────────────────────┴─────────────────────┴─────────────────────┴──────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                 CAMPUSFLOW CORE FUNCTIONAL PILLARS                                       │
+├──────────────────────┬──────────────────────┬──────────────────────┬──────────────────────┬──────────────┤
+│  🚗 SMART PARKING    │  🚌 ECO-SHUTTLE      │  🎓 PEER TUTORING    │  👨‍🏫 OFFICE HOURS &   │  💳 WALLET & │
+│  & ALPR GATE         │  CAMPUS TRANSIT      │  & STUDENT ECONOMY   │  SMART STUDY LABS    │  GOVERNANCE  │
+├──────────────────────┼──────────────────────┼──────────────────────┼──────────────────────┼──────────────┤
+│ • 40-Bay / 5-Zone UI │ • 100% EV Fleet      │ • 70 SAR / Hour      │ • Dean Advising Hub  │ • Ledger     │
+│ • Saudi ALPR Scanner │ • 3 Campus Routes    │ • Tuition Offset     │ • 10 Labs & Pods     │ • ZATCA QR   │
+│ • AI Flex-Share Pool │ • QR Boarding Passes │ • Verified Reviews   │ • Live Timelines     │ • Audit Logs │
+└──────────────────────┴──────────────────────┴──────────────────────┴──────────────────────┴──────────────┘
 ```
 
-* **📷 Computer Vision ALPR Gate:** Real-time optical character recognition for official Saudi license plates (Arabic characters and digits) with automated gate arm actuation simulation.
-* **🅿️ 30-Spot Multi-Zone Parking Grid:** Visual telemetry tracking occupancy across Zone A (Engineering), Zone B (Computing), Zone C (Business), and Zone D (Medical).
-* **🔄 AI Flex-Share Marketplace:** Faculty can temporarily release reserved stalls during class breaks in exchange for campus wallet credits, guaranteeing 100% return reservation certainty.
-* **📚 Certified Peer Tutoring Network:** High-performing honors students deliver structured tutoring in STEM courses, backed by automatic wallet escrow and attendance verification.
-* **🗓️ Academic Leadership Office Hours:** Direct calendar scheduling with the Dean of Computing and department chairs for graduation capstone project reviews and academic advising.
-* **🔬 Smart Study Pods & Lab Timers:** Workgroup room booking with PostgreSQL GiST exclusion locks and prominent digital evacuation countdown clocks.
-* **🧾 ZATCA-Compliant Tuition Settlement:** Official tuition invoices and electronic payment receipts with verification QR codes and automated tuition balance deductions.
-* **🛡️ Immutable Admin Audit Trail:** Tamper-proof, append-only security logs capturing all administrative adjustments to parking tariffs, room statuses, and user accounts.
+* **📷 Computer Vision ALPR Gate:** Real-time optical character recognition for official Saudi license plates (Arabic characters and digits) with automated barrier simulation and persistent access event logs.
+* **🅿️ 40-Bay Multi-Zone Parking Grid:** Realistic top-down visual telemetry tracking occupancy across 5 zones — Zone A (Computing & Engineering), Zone B (Business & Medicine), Zone C (Faculty VIP), Zone D (EV & Accessible), and Zone E (Central Gate & Administration).
+* **🔄 AI Flex-Share Marketplace:** Bay holders can temporarily release reserved stalls during class breaks in exchange for campus wallet cashback credits while preserving return certainty.
+* **🚌 100% Electric Eco-Shuttle Transit:** Live fleet tracking (battery state-of-charge, next stop ETA, seat occupancy) across 3 zero-emission campus routes with instant encrypted QR boarding passes and full admin fleet management.
+* **📚 Certified Peer Tutoring Network:** High-performing honors students deliver structured tutoring in STEM courses at 70 SAR/hr, backed by automatic wallet escrow, verified student star ratings, and tuition offset transfers.
+* **🗓️ Academic Leadership Office Hours:** Direct bilingual calendar scheduling with the College Dean, department chairs, and capstone coordinators.
+* **🔬 Smart Study Pods & Computer Labs:** 10 reservable laboratories and collaborative pods with PostgreSQL GiST exclusion locks, live daily schedule timelines, utilization bars, and evacuation countdown clocks.
+* **🧾 ZATCA-Compliant Tuition & Double-Entry Wallet:** Official semester tuition invoices, electronic payment receipts with verification QR codes, and a double-entry ledger with `CHECK (balance >= 0)` overdraft protection.
+* **📊 Live Campus Analytics & Immutable Admin Audit Trail:** Real-time 7-day gate load, financial revenue breakdowns, lab utilization metrics, and tamper-proof JSONB administrative audit logs.
 
 ---
 
@@ -165,94 +170,121 @@ CampusFlow enforces strict Role-Based Access Control (**RBAC**) across five dist
 
 ## 7. Screenshots and Demo
 
-All screenshots represent actual, verified interfaces generated from the live CampusFlow application:
+All screenshots below are captured directly from the live **CampusFlow** production stack (`React 19 + Spring Boot 3.5 + PostgreSQL 15`) with real backend API data.
 
-### 1. Landing Hero & Live Campus Telemetry
-*Dynamic meteorological readings, real-time available spot counts, quick action triggers, and language/theme toggles.*
+### 🌐 Native Bilingual Experience — Dark (`LTR` English) & Light (`RTL` Arabic)
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>English · Dark Mode (LTR)</strong><br><br>
+      <img src="docs/assets/screenshots/01_home_hero_en_dark.png" alt="CampusFlow Home Hero — English Dark Mode" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <strong>العربية · الوضع الفاتح (RTL)</strong><br><br>
+      <img src="docs/assets/screenshots/02_home_hero_ar_light.png" alt="CampusFlow Home Hero — Arabic Light Mode RTL" width="100%" />
+    </td>
+  </tr>
+</table>
+
+---
+
+### 🚗 Smart Parking Suite & ALPR Computer Vision
+
+#### Interactive 40-Bay Smart Parking Map (5 Campus Zones)
+*Realistic top-down vehicle rendering, real-time bay occupancy across Zones A–E, Faculty VIP lanes, and one-click AI Flex-Share break swaps.*
 
 <p align="center">
-  <img src="docs/assets/screenshots/01_hero_header.png" alt="CampusFlow Hero Header & Telemetry" width="95%" />
+  <img src="docs/assets/screenshots/03_parking_map_40_bays.png" alt="Interactive 40-Bay Smart Parking Map" width="96%" />
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Advance Booking Wizard & Live Pass Receipt</strong><br>
+      <sub>Schedule-synced reservation with hourly/daily cap tariff calculation.</sub><br><br>
+      <img src="docs/assets/screenshots/04_booking_wizard.png" alt="Smart Parking Booking Wizard" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <strong>AI Flex-Share Peer Parking Exchange</strong><br>
+      <sub>Share occupied bays during class breaks and earn automatic wallet cashback.</sub><br><br>
+      <img src="docs/assets/screenshots/06_flex_share.png" alt="AI Flex-Share Parking Exchange" width="100%" />
+    </td>
+  </tr>
+</table>
+
+#### Automated ALPR Optical Plate Recognition & Barrier Console
+*Saudi alphanumeric license plate parsing (`Arabic + Latin`), live database permit verification, barrier actuation, and persistent gate event logs.*
+
+<p align="center">
+  <img src="docs/assets/screenshots/05_alpr_gate.png" alt="Automated ALPR Gate Scanner" width="96%" />
 </p>
 
 ---
 
-### 2. Interactive 30-Spot IoT Parking Grid
-*Color-coded slot occupancy indicators (Available, Occupied, Reserved, Maintenance) with one-click reservation modals.*
+### 🚌 Electric Eco-Shuttle Transit & Smart Campus Hub
+
+#### 100% Electric Campus Eco-Shuttle Fleet
+*Real-time battery state-of-charge, next-station ETA, seat availability across 3 campus routes, and instant encrypted QR boarding passes.*
 
 <p align="center">
-  <img src="docs/assets/screenshots/02_parking_grid.png" alt="Interactive 30-Spot Parking Grid" width="95%" />
+  <img src="docs/assets/screenshots/10_eco_transit.png" alt="Campus Electric Eco-Shuttle Transit Portal" width="96%" />
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Smart Labs, Study Pods & Schedule Timelines</strong><br>
+      <sub>10 campus facilities with real-time slot timelines, filters & GiST locks.</sub><br><br>
+      <img src="docs/assets/screenshots/07_study_rooms.png" alt="Smart Study Rooms and Computer Labs" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <strong>Certified Peer Tutoring Network (70 SAR/hr)</strong><br>
+      <sub>Honors STEM sessions with escrow wallet settlement & tuition offset.</sub><br><br>
+      <img src="docs/assets/screenshots/08_peer_tutoring.png" alt="Peer Tutoring Marketplace" width="100%" />
+    </td>
+  </tr>
+</table>
+
+#### Academic Leadership & Faculty Office Hours Hub
+*Direct advising appointments with the College Dean, Department Chairpersons, and Capstone Coordinators with instant notifications.*
+
+<p align="center">
+  <img src="docs/assets/screenshots/09_office_hours.png" alt="Faculty Office Hours Directory" width="96%" />
 </p>
 
 ---
 
-### 3. Automated ALPR Gate Inspection & Optical Recognition
-*Saudi alphanumeric license plate parsing, authorization validation against registered vehicles, and automated barrier triggering.*
+### 💳 Campus Finance, Live Analytics & Admin Governance
+
+#### Cashless Campus Wallet & Double-Entry Accounting Ledger
+*Immutable credit/debit ledger tracking peer tutoring payouts, parking fees, Flex-Share cashback, and direct ZATCA tuition settlements.*
 
 <p align="center">
-  <img src="docs/assets/screenshots/04_alpr_gate.png" alt="ALPR Smart Gate Recognition" width="95%" />
+  <img src="docs/assets/screenshots/11_wallet_tuition.png" alt="Campus Digital Wallet and Double-Entry Ledger" width="96%" />
+</p>
+
+#### Live Campus Analytics & Operational KPIs
+*Real-time 7-day gate admittance load, per-zone occupancy gauges, study room utilization, and financial revenue metrics.*
+
+<p align="center">
+  <img src="docs/assets/screenshots/12_analytics_dashboard.png" alt="Live Campus Analytics Dashboard" width="96%" />
+</p>
+
+#### Campus Governance & Admin Control Center
+*RBAC-protected administrative console managing all 40 bays, tariffs, labs, eco-shuttles, users, gate logs, and tamper-proof JSONB audit trails.*
+
+<p align="center">
+  <img src="docs/assets/screenshots/13_admin_console.png" alt="Campus Governance and Admin Control Center" width="96%" />
 </p>
 
 ---
 
-### 4. Real-Time Telemetry & Ultrasonic Sensor Simulator
-*Configurable simulator allowing engineers to inject vehicle arrival/departure events and verify sensor pipelines.*
+### 📱 Mobile-First Responsive Experience
+*Zero horizontal overflow tested across 360px–390px mobile viewports in both Arabic (`RTL`) and English (`LTR`).*
 
 <p align="center">
-  <img src="docs/assets/screenshots/03_simulator.png" alt="Sensor Simulator Console" width="95%" />
-</p>
-
----
-
-### 5. Reservation Pass & Encrypted QR Gate Ticket
-*Instant spot booking confirmation with duration selection, vehicle license binding, and cryptographic QR gate pass.*
-
-<p align="center">
-  <img src="docs/assets/screenshots/05_booking_receipt.png" alt="Booking Modal and Digital Pass" width="95%" />
-</p>
-
----
-
-### 6. Student Economy & Double-Entry Tuition Ledger
-*Live balance ledger tracking 70 SAR/hour peer tutoring earnings, automated escrow settlements, and tuition invoice discounts.*
-
-<p align="center">
-  <img src="docs/assets/screenshots/06_wallet_modal.png" alt="University Wallet and Tuition Ledger" width="95%" />
-</p>
-
----
-
-### 7. Campus Analytics & Sustainability KPI Dashboard
-*Statistical modeling of peak ingress windows, weekly utilization trends, average parking dwell time, and carbon emission offsets.*
-
-<p align="center">
-  <img src="docs/assets/screenshots/07_analytics.png" alt="Campus Analytics Dashboard" width="95%" />
-</p>
-
----
-
-### 8. Multi-Device Responsive Layout
-*Adaptive layouts tested across iPhone 16 Pro, iPad Pro, and UltraWide Desktop displays with zero layout shift.*
-
-<p align="center">
-  <img src="docs/assets/screenshots/10_figma_devices.png" alt="Multi-Device Responsive Mockups" width="95%" />
-</p>
-
----
-
-### 9. Tokenized Design System & Typography
-*Institutional color hierarchy (`FBSU Teal: #116E63`, `FBSU Gold: #D7A237`), Tajawal, Alexandria, and JetBrains Mono fonts.*
-
-<p align="center">
-  <img src="docs/assets/screenshots/09_figma_tokens.png" alt="Design Tokens and Visual Hierarchy" width="95%" />
-</p>
-
----
-
-### 10. Master 18-Section Design Canvas
-*Comprehensive component inventory spanning atomic elements, compound cards, dialog modals, and state transitions.*
-
-<p align="center">
-  <img src="docs/assets/screenshots/08_figma_hero.png" alt="Master Design Canvas" width="95%" />
+  <img src="docs/assets/screenshots/14_mobile_responsive.png" alt="CampusFlow Mobile Responsive View" width="340" />
 </p>
 
 ---
@@ -267,7 +299,7 @@ Every technology listed below is actively utilized in the production repository:
 | **Backend Framework** | Spring Boot | 3.5.16 | Modular Monolith architecture, enterprise dependency injection, and production actuators. |
 | **Security & Auth** | Spring Security / JJWT | 6.3 / 0.12.6 | Stateless JWT authorization (15-min access + 7-day rotating refresh tokens) with BCrypt-12. |
 | **Database Engine** | PostgreSQL | 15 Alpine | ACID transactions, `NUMERIC(12,2)` monetary math, and `tstzrange` exclusion constraints. |
-| **Database Migrations** | Flyway | 10.10.0 | Version-controlled, reproducible SQL database migrations (`V1` through `V14`). |
+| **Database Migrations** | Flyway | 10.x | Version-controlled, reproducible SQL database migrations (`V1` through `V21`). |
 | **Architecture Tests** | ArchUnit | 1.3.0 | Automated unit tests enforcing package encapsulation and preventing cross-module leakage. |
 | **Frontend Framework** | React | 19.1.0 | Declarative UI components, high-speed reconciliation, and pure functional composition. |
 | **Programming Language**| TypeScript | 5.8.2 | Strict compile-time typing (`noImplicitAny`, strict null checks) across all client modules. |
@@ -298,19 +330,21 @@ flowchart TD
         NginxServer["🌐 Nginx Web Server (Port 80)"]
     end
 
-    subgraph MonolithCore ["Spring Boot 3.3.4 Modular Monolith (Java 21)"]
+    subgraph MonolithCore ["Spring Boot 3.5.16 Modular Monolith (Java 21)"]
         SecurityGateway["🔐 Spring Security 6 (Stateless JWT + RBAC)"]
         
         subgraph DomainModules ["Isolated Business Modules"]
             M_Identity["👤 identity\n(Users, Roles, Vehicles, Auth)"]
             M_Wallet["💳 wallet\n(Double-Entry Ledger, Escrow)"]
             M_Tuition["🧾 tuition\n(Invoicing, Receipts, Tax QR)"]
-            M_Parking["🚗 parking\n(30 Spots, Tariffs, Flex-Share, ALPR)"]
-            M_Rooms["🔬 rooms\n(Study Pods, Evacuation Timers)"]
-            M_Tutoring["🎓 tutoring\n(70 SAR/hr, Sessions, Enrollment)"]
+            M_Parking["🚗 parking\n(40 Bays, Tariffs, Flex-Share, ALPR)"]
+            M_Transit["🚌 transit\n(EV Shuttles, Routes, QR Passes)"]
+            M_Rooms["🔬 rooms\n(Study Pods, Schedule Timelines)"]
+            M_Tutoring["🎓 tutoring\n(70 SAR/hr, Sessions, Reviews)"]
             M_OfficeHours["👨‍🏫 officehours\n(Faculty Profiles, Advising)"]
+            M_Analytics["📊 analytics\n(7-Day Gate Load, Revenue KPIs)"]
             M_Notifications["🔔 notifications\n(In-App Bell Drawer, Dispatch)"]
-            M_Admin["🛡️ admin\n(Tariffs, Spot Overrides, Audit Log)"]
+            M_Admin["🛡️ admin\n(Tariffs, Transit, Overrides, Audit Log)"]
         end
 
         EventBus["📢 Spring Domain Event Bus (Async Decoupling)"]
@@ -325,7 +359,7 @@ flowchart TD
 
     subgraph StorageTier ["Data Persistence Tier"]
         PostgresDB[("🐘 PostgreSQL 15 Database")]
-        FlywayEngine["✈️ Flyway Migration Engine (V1..V14)"]
+        FlywayEngine["✈️ Flyway Migration Engine (V1..V21)"]
     end
 
     AxiosClient -->|HTTPS / REST API| NginxServer
@@ -339,7 +373,7 @@ flowchart TD
 
 ## 10. Database Architecture
 
-The data tier is backed by **PostgreSQL 15** and governed by **14 Flyway migrations**, creating **21 relational tables** designed for financial consistency and mathematical booking isolation:
+The data tier is backed by **PostgreSQL 15** and governed by **21 Flyway migrations (`V1`–`V21`)**, engineered for financial consistency, bilingual metadata, transit fleet tracking, and mathematical booking isolation:
 
 ```mermaid
 erDiagram
@@ -383,6 +417,13 @@ erDiagram
 | `V12`| `V12__rooms.sql` | `study_room`, `room_booking` | Study pods, computer laboratories, and evacuation countdown timers. |
 | `V13`| `V13__notifications.sql`| `campus_notification` | Multi-channel user notifications and read/unread receipt states. |
 | `V14`| `V14__admin_audit_log.sql`| `admin_audit_log` | Tamper-evident administrative audit log with JSONB state snapshots. |
+| `V15`| `V15__transit_system.sql` | `transit_route`, `transit_stop`, `shuttle_bus`, `boarding_pass` | Campus electric eco-shuttle routes, stops, live fleet, and QR boarding passes. |
+| `V16`| `V16__transit_provenance_and_retire_demo.sql` | `transit_route`, `shuttle_bus` | ADR-0004 provenance tracking (`source`) and production demo-data retirement. |
+| `V17`| `V17__room_requirements_and_tutoring_reviews.sql` | `study_room`, `tutoring_review` | Bilingual room safety requirements and verified student tutoring ratings. |
+| `V18`| `V18__clean_flex_status_text.sql` | `parking_spot` | Normalized Flex-Share status text invariants. |
+| `V19`| `V19__ledger_parking_reward_type.sql` | `ledger_entry` | Dedicated ledger entry classification for Flex-Share cashback rewards. |
+| `V20`| `V20__bilingual_bay_status.sql` | `parking_spot` | Full Arabic & English localization columns for live parking bay status labels. |
+| `V21`| `V21__bilingual_office_profile.sql` | `faculty_office_profile` | Bilingual faculty titles, departments, and office hours metadata. |
 
 ---
 
@@ -397,25 +438,25 @@ campusflow/
 │   └── workflows/
 │       ├── ci.yml                  # Comprehensive GitHub Actions CI Pipeline
 │       └── deploy.yml              # GitHub Pages live documentation deployment
-├── backend/                        # ☕ Java 21 LTS / Spring Boot 3.3.4 Modular Monolith
+├── backend/                        # ☕ Java 21 LTS / Spring Boot 3.5.16 Modular Monolith
 │   ├── Dockerfile                  # Multi-stage container build (Temurin JRE 21)
 │   ├── pom.xml                     # Maven dependency tree and build plugin configuration
 │   └── src/
 │       ├── main/java/sa/edu/fbsu/campus/
 │       │   ├── FbsuCampusApplication.java
-│       │   ├── common/             # Global error handlers, security filters, OpenAPI config
+│       │   ├── analytics/          # Live 7-day gate load, occupancy & revenue KPIs
+│       │   ├── common/             # Global error handlers, security filters, seeders, OpenAPI
 │       │   ├── identity/           # User authentication, RBAC, vehicles, JWT services
-│       │   ├── wallet/             # Digital wallet, double-entry ledger, escrow
-│       │   ├── tuition/            # Tuition billing, payment receipts, balance offset
-│       │   ├── parking/            # 30-spot grid, tariffs, bookings, Flex-Share, ALPR engine
-│       │   ├── rooms/              # Study pods, reservation intervals, evacuation timers
-│       │   ├── tutoring/           # 70 SAR/hr honors peer tutoring network
-│       │   ├── officehours/        # Faculty profiles, office hours slots, appointments
 │       │   ├── notifications/      # System event listener and in-app alert dispatcher
-│       │   └── admin/              # Administrative overrides, tariff manager, audit log
+│       │   ├── officehours/        # Faculty profiles, office hours slots, appointments
+│       │   ├── parking/            # 40-bay grid, tariffs, bookings, Flex-Share, ALPR engine
+│       │   ├── rooms/              # Study pods, schedule timelines, evacuation timers
+│       │   ├── transit/            # Electric eco-shuttle fleet, routes, QR passes & admin API
+│       │   ├── tutoring/           # 70 SAR/hr honors peer tutoring network & verified reviews
+│       │   └── wallet/             # Digital wallet, double-entry ledger, tuition settlement
 │       ├── main/resources/
 │       │   ├── application.yml     # Spring configuration profiles (dev, prod, test)
-│       │   └── db/migration/       # 14 Flyway SQL migration scripts (V1 through V14)
+│       │   └── db/migration/       # 21 Flyway SQL migration scripts (V1 through V21)
 │       └── test/java/sa/edu/fbsu/campus/  # ArchUnit architecture tests & integration test suites
 ├── frontend/                       # ⚛️ React 19 / TypeScript 5.8 / Vite 6.2 SPA
 │   ├── Dockerfile                  # Multi-stage production build (Node 20 -> Nginx Alpine)
@@ -423,19 +464,19 @@ campusflow/
 │   ├── package.json                # Frontend package dependencies & scripts
 │   ├── tsconfig.json               # Strict TypeScript compiler options
 │   ├── vite.config.ts              # Vite bundling, path aliases, and build settings
+│   ├── e2e/                        # Playwright end-to-end browser journeys (desktop & mobile)
 │   ├── public/                     # Static assets served at root
-│   │   ├── favicon.svg
-│   │   └── assets/                 # High-resolution logos, slides, and branding
+│   │   └── assets/                 # High-resolution logos, slides, and campus photography
 │   └── src/
 │       ├── app/                    # Root App component, global state, layout shell
-│       ├── features/               # Feature-driven slices (auth, parking, wallet, tutoring, ...)
+│       ├── features/               # Feature-driven slices (auth, parking, transit, wallet, ...)
 │       └── shared/                 # Reusable UI kit (Buttons, Modals, SaudiPlate, Badges)
 ├── docs/                           # 📚 Technical Documentation & Visual Assets
 │   ├── architecture/               # System architecture and database ERD specifications
 │   ├── assets/
-│   │   ├── branding/               # Official FBSU logos and university photography
-│   │   └── screenshots/            # 10 High-resolution verified system screenshots
-│   ├── decisions/                  # Architecture Decision Records (ADRs 0001 - 0003)
+│   │   ├── branding/               # Official FBSU logo and university campus banner
+│   │   └── screenshots/            # 14 High-resolution live application screenshots
+│   ├── decisions/                  # Architecture Decision Records (ADRs 0001 - 0004)
 │   ├── discovery/                  # Initial audits, UI inventory, and scope analysis
 │   ├── planning/                   # Sprint roadmaps, backlogs, and completed work logs
 │   ├── product/                    # Feature catalog, user journeys, and priority matrix
@@ -565,7 +606,7 @@ cd backend
 # Execute Flyway migrations and boot the backend server
 ./mvnw spring-boot:run
 ```
-*The backend will automatically apply migrations `V1` through `V14` and seed demo users.*
+*The backend will automatically apply migrations `V1` through `V21` and seed dev demo users.*
 
 ### 3. Frontend Client (React 19 + Vite)
 ```bash
@@ -596,25 +637,30 @@ CampusFlow provides automated, fully interactive OpenAPI 3.0 documentation via *
 | **Identity** | `POST /api/v1/auth/login` | Public | Authenticate with university ID and issue JWT tokens. |
 | **Identity** | `POST /api/v1/auth/refresh` | Public | Rotate refresh token and issue new 15-min access token. |
 | **Identity** | `GET /api/v1/auth/me` | Authenticated | Retrieve authenticated user profile, roles, and vehicle. |
-| **Parking** | `GET /api/v1/parking/spots` | Public | List all 30 parking spots with real-time occupancy. |
+| **Parking** | `GET /api/v1/parking/spots` | Public | List all 40 parking bays with real-time occupancy and zone metadata. |
 | **Parking** | `POST /api/v1/parking/bookings` | `STUDENT`, `FACULTY` | Reserve a parking bay and receive an encrypted QR pass. |
-| **Parking** | `POST /api/v1/parking/gate/scan` | Security / Gate | Ingest ALPR plate scan and return gate open/denied decision. |
-| **Flex-Share**| `POST /api/v1/parking/flex-share/offer`| `FACULTY` | Offer reserved faculty spot to pool during break hours. |
-| **Wallet** | `GET /api/v1/wallet/me` | Authenticated | Retrieve current wallet balance and recent ledger entries. |
+| **Parking** | `POST /api/v1/parking/gate/scan` | Security / Admin | Ingest ALPR plate scan and return gate open/denied decision. |
+| **Parking** | `GET /api/v1/parking/gate/events` | Security / Admin | Query persisted ALPR gate scan history and decisions. |
+| **Flex-Share**| `POST /api/v1/parking/flex-share/offer`| Authenticated | Offer reserved bay to pool during break hours for cashback rewards. |
+| **Transit** | `GET /api/v1/transit/overview` | Public | Retrieve live electric shuttle fleet, campus routes, and stop ETAs. |
+| **Transit** | `POST /api/v1/transit/boarding-passes` | Authenticated | Issue an encrypted QR shuttle boarding pass for a student or staff trip. |
+| **Wallet** | `GET /api/v1/wallet/me` | Authenticated | Retrieve current wallet balance and recent double-entry ledger entries. |
 | **Tuition** | `GET /api/v1/tuition/invoices` | `STUDENT` | View current semester tuition invoices and payment status. |
-| **Tutoring** | `GET /api/v1/tutoring/sessions` | Authenticated | Browse available honors peer tutoring sessions. |
-| **Tutoring** | `POST /api/v1/tutoring/sessions`| `STUDENT` (Eligible) | Publish an approved tutoring session at 70 SAR/hr. |
-| **Office Hours**| `GET /api/v1/office-hours/faculty`| Authenticated | View faculty office hours profiles and booking slots. |
-| **Rooms** | `GET /api/v1/rooms` | Authenticated | List smart study rooms, computer labs, and active timers. |
+| **Tutoring** | `GET /api/v1/tutoring/sessions` | Public / Auth | Browse available honors peer tutoring sessions and ratings. |
+| **Tutoring** | `POST /api/v1/tutoring/sessions/{id}/reviews`| `STUDENT` | Submit verified star ratings and reviews for completed sessions. |
+| **Office Hours**| `GET /api/v1/office-hours/faculty`| Public / Auth | View faculty office hours profiles and available booking slots. |
+| **Rooms** | `GET /api/v1/rooms` | Public / Auth | List 10 smart labs and study pods with live schedule timelines. |
+| **Analytics** | `GET /api/v1/analytics/overview` | Public / Auth | Retrieve 7-day gate admittance load, utilization, and revenue KPIs. |
 | **Admin** | `GET /api/v1/admin/audit-logs` | `CAMPUS_ADMIN` | Query immutable system audit log with actor and JSON diffs. |
 
-### Pre-Seeded Demonstration Credentials:
+### Pre-Seeded Development Credentials (`dev` profile):
 
-| Role | University ID / Identifier | Password | Primary Registered Vehicle |
+| Role | Persona | University ID | Password |
 | :--- | :--- | :--- | :--- |
-| **Student** | `202410123` | `Password123!` | Toyota Camry (أ ب ح 1234) |
-| **Faculty** | `FAC-9001` | `Password123!` | Lexus ES 350 (د ر ع 9001) |
-| **Admin** | `ADM-0001` | `Password123!` | Campus Security Cruiser (ح ك م 0001) |
+| **Student** | Eyad Al-Harbi | `20210045` | `FbsuDev2026!` |
+| **Student** | Rakan Al-Mutairi | `20220088` | `FbsuDev2026!` |
+| **Faculty** | Dr. Raghad Al-Nefaie | `FAC-8821` | `FbsuDev2026!` |
+| **Admin** | System Administrator | `ADM-1001` | `FbsuDev2026!` |
 
 ---
 
