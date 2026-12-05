@@ -131,13 +131,11 @@ public class RoomsService {
             throw new IllegalStateException("The requested study room has an overlapping reservation during this time window.");
         }
 
-        String startLabel = (request.startLabel() != null && !request.startLabel().isBlank())
-                ? request.startLabel().trim()
-                : TIME_FMT.format(request.startTime());
-
-        String endLabel = (request.endLabel() != null && !request.endLabel().isBlank())
-                ? request.endLabel().trim()
-                : TIME_FMT.format(request.endTime());
+        // Labels are always campus time, derived from the stored instants. The client's own labels
+        // are ignored: they are in the device's time zone, so a booker whose device is not on KSA
+        // time showed everyone a window an hour (or more) off from the real reservation.
+        String startLabel = TIME_FMT.format(request.startTime());
+        String endLabel = TIME_FMT.format(request.endTime());
 
         List<String> team = (request.teamMembers() != null && !request.teamMembers().isEmpty())
                 ? request.teamMembers()

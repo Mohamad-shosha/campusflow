@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { NotificationResponse } from '../types/notification';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface LegacyNotification {
   id: number | string;
@@ -149,6 +150,11 @@ export const NotificationsModal: FC<NotificationsModalProps> = ({
     return normalizedList.filter(n => !n.read).length;
   }, [unreadCount, normalizedList]);
 
+  const dialog = useDialog(
+    isAr ? 'صندوق الإشعارات المباشرة' : 'Direct Campus Alerts',
+    onClose,
+    isOpen
+  );
   if (!isOpen) return null;
 
   return (
@@ -159,6 +165,7 @@ export const NotificationsModal: FC<NotificationsModalProps> = ({
         if ((e.target as HTMLElement).id === 'notif-modal-backdrop') onClose();
       }}
       data-testid="notifications-modal"
+      {...dialog}
     >
       <div
         className="modal-content-box"

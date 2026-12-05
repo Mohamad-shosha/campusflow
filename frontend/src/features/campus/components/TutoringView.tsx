@@ -19,6 +19,7 @@ import { BookTutoringModal } from './BookTutoringModal';
 import { CreateTutoringModal } from './CreateTutoringModal';
 import { soundFX } from '../../../shared/utils/sound';
 import type { ResourceStatus } from '../../../shared/types/resource';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 // Categories allowed by the tutoring_session CHECK constraint (V10__tutoring.sql)
 const CATEGORY_LABELS: Record<string, { ar: string; en: string }> = {
@@ -71,6 +72,11 @@ export const TutoringView: FC<TutoringViewProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sessionOverrides, setSessionOverrides] = useState<Record<string, TutoringSession>>({});
   const [reviewModalSession, setReviewModalSession] = useState<TutoringSession | null>(null);
+  const reviewDialog = useDialog(
+    isAr ? 'تقييم جلسة الشرح' : 'Rate tutoring session',
+    () => setReviewModalSession(null),
+    !!reviewModalSession
+  );
   const [reviewRating, setReviewRating] = useState<number>(5);
   const [reviewComment, setReviewComment] = useState<string>('');
   const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
@@ -492,10 +498,9 @@ export const TutoringView: FC<TutoringViewProps> = ({
 
       {reviewModalSession && (
         <div
-          className="modal-overlay active"
-          role="dialog"
-          aria-modal="true"
+          className="modal-overlay open"
           data-testid="tutoring-review-modal"
+          {...reviewDialog}
           style={{
             position: 'fixed',
             inset: 0,
@@ -582,10 +587,14 @@ export const TutoringView: FC<TutoringViewProps> = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor="tutoring-review-feedback-comment-optional"
+                  style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}
+                >
                   {isAr ? 'ملاحظاتك (اختياري)' : 'Feedback comment (optional)'}
                 </label>
                 <textarea
+                  id="tutoring-review-feedback-comment-optional"
                   rows={3}
                   maxLength={500}
                   className="form-control"

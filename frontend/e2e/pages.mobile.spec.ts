@@ -4,6 +4,8 @@ import { PAGES } from './support/pages';
 
 for (const locale of LOCALES) {
   test(`every page fits a 360px phone ${tag(locale)}`, async ({ page, request, openApp }) => {
+    // Walks all 11 pages; under a full parallel run (axe scans in other workers) this can pass 60s.
+    test.setTimeout(120_000);
     const session = await registerStudent(request);
     await openApp({ ...locale, session });
     for (const tab of PAGES) {

@@ -1,6 +1,7 @@
 import { type FC } from 'react';
 import { X, Zap, AlertCircle, Loader2 } from 'lucide-react';
 import { localizedSpotText, type ParkingSpot } from '../data/parkingData';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface SpotDetailsModalProps {
   isOpen: boolean;
@@ -21,6 +22,11 @@ export const SpotDetailsModal: FC<SpotDetailsModalProps> = ({
   isBooking = false,
   bookingError = null,
 }) => {
+  const dialog = useDialog(
+    spot ? (isAr ? `تفاصيل الموقف #${spot.id}` : `Bay #${spot.id} details`) : '',
+    onClose,
+    isOpen && !!spot
+  );
   if (!isOpen || !spot) return null;
 
   const text = localizedSpotText(spot, isAr);
@@ -36,6 +42,7 @@ export const SpotDetailsModal: FC<SpotDetailsModalProps> = ({
         if ((e.target as HTMLElement).id === 'spot-modal-backdrop') onClose();
       }}
       data-testid="spot-details-modal"
+      {...dialog}
     >
       <div className="modal-content-box" style={{ maxWidth: '540px' }}>
         <button className="modal-close-btn" onClick={onClose} type="button" aria-label="Close">
@@ -157,7 +164,7 @@ export const SpotDetailsModal: FC<SpotDetailsModalProps> = ({
               gap: '0.6rem',
               background: 'rgba(239, 68, 68, 0.12)',
               border: '1px solid rgba(239, 68, 68, 0.4)',
-              color: '#f87171',
+              color: 'var(--danger-text)',
               borderRadius: 'var(--radius-md)',
               padding: '0.85rem 1rem',
               fontSize: '0.85rem',

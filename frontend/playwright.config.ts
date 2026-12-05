@@ -18,8 +18,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : 4,
+  // On CI, 'github' turns every failure into an annotation (test name + error) shown on the run
+  // and the pull request, so failures are visible without downloading logs or the report.
   reporter: process.env.CI
-    ? [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]]
+    ? [['list'], ['github'], ['html', { open: 'never', outputFolder: 'e2e-report' }]]
     : [['list']],
   use: {
     baseURL,
@@ -31,7 +33,15 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
-      testIgnore: /\.mobile\.spec\.ts$/,
+      testIgnore: [/\.mobile\.spec\.ts$/, /a11y\.spec\.ts$/],
+    },
+    {
+      // axe scans of large pages are heavy; more than two at once crashed the headless renderer
+      // on an ordinary dev machine ("Target page, context or browser has been closed").
+      name: 'a11y',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+      testMatch: /a11y\.spec\.ts$/,
+      workers: 2,
     },
     {
       name: 'mobile',

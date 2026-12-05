@@ -123,9 +123,12 @@ public class ParkingLifecycleService {
 
         // Bays still marked taken although every booking/offer on them has ended (e.g. left over
         // from before this job existed). Bays never used by a booking or offer (demo cars) are kept.
+        // Bays with a live booking or offer are left alone: rewriting them every minute bumped their
+        // version, so a user acting on the bay at the same moment got a 409.
         for (ParkingSpot spot : spotRepository.findAll()) {
             if (RELEASABLE.contains(spot.getStatus()) && !touched.containsKey(spot.getId())
-                    && (bookingRepository.existsBySpotId(spot.getId()) || flexOfferRepository.existsBySpotId(spot.getId()))) {
+                    && (bookingRepository.existsBySpotId(spot.getId()) || flexOfferRepository.existsBySpotId(spot.getId()))
+                    && !hasLiveUse(spot.getId(), now)) {
                 touched.put(spot.getId(), spot);
             }
         }
@@ -196,6 +199,12 @@ public class ParkingLifecycleService {
         spot.setTimeLeft(null, null);
         spot.setSessionEndsAt(null);
         spotRepository.save(spot);
+    }
+
+    /** True while a booking or flex offer on the bay is still running at {@code now}. */
+    private boolean hasLiveUse(UUID spotId, Instant now) {
+        return bookingRepository.existsBySpotIdAndStatusInAndEndTimeAfter(spotId, LIVE_BOOKING, now)
+                || flexOfferRepository.existsBySpotIdAndStatusInAndEndTimeAfter(spotId, LIVE_OFFER, now);
     }
 
     private static void setOccupant(ParkingSpot spot, User user) {

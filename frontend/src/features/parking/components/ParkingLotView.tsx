@@ -514,10 +514,15 @@ export const ParkingLotView: FC<ParkingLotViewProps> = ({
       {/* 2. Executive Parking Control Hub: Mode Switcher, Quick Search, Status Filters */}
       <div className="parking-control-hub">
         {/* View Mode Switcher */}
-        <div className="view-mode-tabs" role="tablist">
+        <div
+          className="view-mode-tabs"
+          role="group"
+          aria-label={isAr ? 'طريقة عرض المواقف' : 'Parking view mode'}
+        >
           <button
             type="button"
             className={`view-mode-btn ${viewMode === 'lanes' ? 'active' : ''}`}
+            aria-pressed={viewMode === 'lanes'}
             onClick={() => {
               soundFX.playClick();
               setViewMode('lanes');
@@ -531,6 +536,7 @@ export const ParkingLotView: FC<ParkingLotViewProps> = ({
           <button
             type="button"
             className={`view-mode-btn ${viewMode === 'focus' ? 'active' : ''}`}
+            aria-pressed={viewMode === 'focus'}
             onClick={() => {
               soundFX.playClick();
               setViewMode('focus');
@@ -544,6 +550,7 @@ export const ParkingLotView: FC<ParkingLotViewProps> = ({
           <button
             type="button"
             className={`view-mode-btn ${viewMode === 'grid' ? 'active' : ''}`}
+            aria-pressed={viewMode === 'grid'}
             onClick={() => {
               soundFX.playClick();
               setViewMode('grid');

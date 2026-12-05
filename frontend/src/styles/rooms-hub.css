@@ -543,8 +543,10 @@
 }
 
 .release-lab-btn {
-  background: var(--status-available) !important;
-  border-color: var(--status-available) !important;
+  /* Fixed deep green: the dark theme's bright --status-available gives white text 2.5:1 only. */
+  background: #047857 !important;
+  border-color: #047857 !important;
+  color: #fff !important;
 }
 
 /* Table view */

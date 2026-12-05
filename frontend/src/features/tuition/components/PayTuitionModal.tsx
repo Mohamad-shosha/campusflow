@@ -115,7 +115,7 @@ export const PayTuitionModal: FC<PayTuitionModalProps> = ({
               borderRadius: '8px',
               background: 'rgba(239, 68, 68, 0.15)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#f87171',
+              color: 'var(--danger-text)',
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
@@ -271,6 +271,7 @@ export const PayTuitionModal: FC<PayTuitionModalProps> = ({
         {paymentMode === 'CUSTOM' && (
           <div>
             <label
+              htmlFor="tuition-pay-installment-amount-sar"
               style={{
                 display: 'block',
                 fontSize: '0.85rem',
@@ -281,6 +282,7 @@ export const PayTuitionModal: FC<PayTuitionModalProps> = ({
               {isAr ? 'أدخل مبلغ الدفعة (ر.س)' : 'Installment Amount (SAR)'}
             </label>
             <input
+              id="tuition-pay-installment-amount-sar"
               type="number"
               min="1"
               max={Math.min(remaining, walletBalance)}
@@ -312,7 +314,7 @@ export const PayTuitionModal: FC<PayTuitionModalProps> = ({
             <span
               style={{
                 fontSize: '0.82rem',
-                color: '#f87171',
+                color: 'var(--danger-text)',
                 display: 'block',
                 marginBottom: '0.5rem',
               }}

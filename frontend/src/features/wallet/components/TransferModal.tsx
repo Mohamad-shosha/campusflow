@@ -118,7 +118,7 @@ export const TransferModal: FC<TransferModalProps> = ({
               borderRadius: '8px',
               background: 'rgba(239, 68, 68, 0.15)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#f87171',
+              color: 'var(--danger-text)',
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
@@ -210,6 +210,7 @@ export const TransferModal: FC<TransferModalProps> = ({
         {/* Note */}
         <div>
           <label
+            htmlFor="transfer-transfer-note-reference-optional"
             style={{
               display: 'block',
               fontSize: '0.85rem',
@@ -220,6 +221,7 @@ export const TransferModal: FC<TransferModalProps> = ({
             {isAr ? 'ملاحظة أو بيان التحويل (اختياري)' : 'Transfer Note / Reference (Optional)'}
           </label>
           <input
+            id="transfer-transfer-note-reference-optional"
             type="text"
             placeholder={
               isAr

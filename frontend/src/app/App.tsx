@@ -393,7 +393,7 @@ const AppContent: FC<AppContentProps> = ({ initialTab = 'map' }) => {
           label: isAr ? 'المواقف المتاحة الآن' : 'Bays available now',
           value: `${availableCount} / ${totalSpots}`,
           icon: Car,
-          color: 'var(--fbsu-primary)',
+          color: 'var(--accent-text)',
         },
       ]
     : [];
@@ -416,7 +416,7 @@ const AppContent: FC<AppContentProps> = ({ initialTab = 'map' }) => {
             label: isAr ? 'جلسات منشورة' : 'Published sessions',
             value: String(tutoringSessions.length),
             icon: BookOpen,
-            color: 'var(--fbsu-primary)',
+            color: 'var(--accent-text)',
           },
           {
             label: isAr ? 'جلسات متاحة للحجز' : 'Open for booking',
@@ -437,7 +437,7 @@ const AppContent: FC<AppContentProps> = ({ initialTab = 'map' }) => {
             label: isAr ? 'أعضاء هيئة التدريس' : 'Faculty members',
             value: String(facultyList.length),
             icon: UserCheck,
-            color: 'var(--fbsu-primary)',
+            color: 'var(--accent-text)',
           },
           {
             label: isAr ? 'مواعيد متاحة' : 'Open slots',
@@ -454,7 +454,7 @@ const AppContent: FC<AppContentProps> = ({ initialTab = 'map' }) => {
             label: isAr ? 'إجمالي المرافق' : 'Facilities',
             value: String(studyRooms.length),
             icon: Cpu,
-            color: 'var(--fbsu-primary)',
+            color: 'var(--accent-text)',
           },
           {
             label: isAr ? 'متاح الآن' : 'Available now',

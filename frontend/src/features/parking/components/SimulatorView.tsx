@@ -262,9 +262,7 @@ export const SimulatorView: FC<SimulatorViewProps> = ({ isAr }) => {
               </div>
               <div className="stat-chip" style={{ padding: '0.75rem' }}>
                 <div>
-                  <div
-                    style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--fbsu-primary)' }}
-                  >
+                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--accent-text)' }}>
                     {isAr ? '0 دقيقة' : '0 Mins'}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -321,7 +319,7 @@ export const SimulatorView: FC<SimulatorViewProps> = ({ isAr }) => {
                     {isAr ? 'الحالة: ' : 'Status: '}
                     <strong>{stage.rakanStatus}</strong>
                   </p>
-                  <p style={{ color: 'var(--fbsu-primary)' }}>
+                  <p style={{ color: 'var(--accent-text)' }}>
                     {isAr ? 'كلاسه: 10:15 ص' : 'Class: 10:15 AM'}
                   </p>
                 </div>

@@ -278,9 +278,15 @@ class BusinessRulesIntegrationTest extends AbstractPostgresIntegrationTest {
         assertThat(reserved.getTimeLeftText()).isEqualTo("محجوز (0.5 س)");
         assertThat(reserved.getTimeLeftTextEn()).isEqualTo("Reserved (0.5h)");
 
-        // Nothing has ended yet: the booking stays live
+        // Nothing has ended yet: the booking stays live, and the sweep leaves its bay untouched
+        // (rewriting it bumped the row version every minute, so a user's cancel racing the job got
+        // a 409, and the duration vanished from the status line).
+        long versionBefore = reserved.getVersion();
         lifecycleService.expireEnded(Instant.now());
         assertThat(bookingRepository.findById(bookingId).orElseThrow().getStatus().name()).isEqualTo("CONFIRMED");
+        var afterSweep = spotRepository.findById(spotId).orElseThrow();
+        assertThat(afterSweep.getVersion()).isEqualTo(versionBefore);
+        assertThat(afterSweep.getTimeLeftTextEn()).isEqualTo("Reserved (0.5h)");
 
         // After the window ends, the booking completes and the bay is free again
         lifecycleService.expireEnded(Instant.now().plus(31, ChronoUnit.MINUTES));

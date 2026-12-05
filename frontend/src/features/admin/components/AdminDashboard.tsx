@@ -36,6 +36,7 @@ import type {
   UpdateRoomRequest,
   CreateTransitRouteRequest,
 } from '../types/admin';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface AdminDashboardProps {
   isAr?: boolean;
@@ -125,6 +126,16 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
 
   // Room Create / Edit modal state
   const [roomModalOpen, setRoomModalOpen] = useState<boolean>(false);
+  const routeDialog = useDialog(
+    isAr ? 'إضافة مسار نقل' : 'Add transit route',
+    () => setRouteModalOpen(false),
+    routeModalOpen
+  );
+  const roomDialog = useDialog(
+    isAr ? 'بيانات القاعة' : 'Room details',
+    () => setRoomModalOpen(false),
+    roomModalOpen
+  );
   const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
   const [roomForm, setRoomForm] = useState<RoomFormState>(EMPTY_ROOM_FORM);
   const [isSavingRoom, setIsSavingRoom] = useState<boolean>(false);
@@ -552,7 +563,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--fbsu-primary)',
+              color: 'var(--accent-text)',
             }}
           >
             <Shield size={26} />
@@ -879,7 +890,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                     }}
                   >
                     <span
-                      style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--fbsu-primary)' }}
+                      style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--accent-text)' }}
                     >
                       {role}
                     </span>
@@ -898,6 +909,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                   >
                     <div>
                       <label
+                        htmlFor={`admin-tariff-${role}-hourly-rate-sar`}
                         style={{
                           display: 'block',
                           fontSize: '0.8rem',
@@ -908,6 +920,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                         {isAr ? 'السعر بالساعة (ر.س):' : 'Hourly Rate (SAR):'}
                       </label>
                       <input
+                        id={`admin-tariff-${role}-hourly-rate-sar`}
                         type="number"
                         step="0.5"
                         value={currentVals.hourly}
@@ -924,6 +937,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
 
                     <div>
                       <label
+                        htmlFor={`admin-tariff-${role}-daily-cap-sar`}
                         style={{
                           display: 'block',
                           fontSize: '0.8rem',
@@ -934,6 +948,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                         {isAr ? 'الحد اليومي الأقصى (ر.س):' : 'Daily Cap (SAR):'}
                       </label>
                       <input
+                        id={`admin-tariff-${role}-daily-cap-sar`}
                         type="number"
                         step="1"
                         value={currentVals.daily}
@@ -950,6 +965,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
 
                     <div>
                       <label
+                        htmlFor={`admin-tariff-${role}-flex-cashback-rate-sar`}
                         style={{
                           display: 'block',
                           fontSize: '0.8rem',
@@ -960,6 +976,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                         {isAr ? 'مكافأة التبادل الذكي (ر.س):' : 'Flex Cashback Rate (SAR):'}
                       </label>
                       <input
+                        id={`admin-tariff-${role}-flex-cashback-rate-sar`}
                         type="number"
                         step="0.25"
                         value={currentVals.cashback}
@@ -1203,6 +1220,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
               <select
                 value={userRoleFilter}
                 onChange={e => setUserRoleFilter(e.target.value)}
+                aria-label={isAr ? 'تصفية حسب الدور' : 'Filter by role'}
                 className="form-control"
                 style={{ width: 'auto' }}
               >
@@ -1320,10 +1338,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              <label
+                htmlFor="admin-audit-filter"
+                style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}
+              >
                 {isAr ? 'تصفية حسب الكيان:' : 'Filter Entity:'}
-              </span>
+              </label>
               <select
+                id="admin-audit-filter"
                 value={auditFilter}
                 onChange={e => setAuditFilter(e.target.value)}
                 className="form-control"
@@ -1576,6 +1598,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                           className="form-control"
                           style={{ width: 'auto', minWidth: 145 }}
                           data-testid={`admin-route-status-${route.routeCode}`}
+                          aria-label={`${isAr ? 'حالة المسار' : 'Route status'} ${route.routeCode}`}
                         >
                           <option value="ACTIVE">ACTIVE</option>
                           <option value="MAINTENANCE">MAINTENANCE</option>
@@ -1654,6 +1677,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                             className="form-control"
                             style={{ width: 72 }}
                             data-testid={`admin-shuttle-occupied-${bus.busNumber}`}
+                            aria-label={`${isAr ? 'المقاعد المشغولة' : 'Occupied seats'} ${bus.busNumber}`}
                           />
                         </td>
                         <td style={{ padding: '0.7rem' }}>
@@ -1662,6 +1686,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                             min={0}
                             max={100}
                             value={draft.batteryPercentage}
+                            aria-label={`${isAr ? 'البطارية %' : 'Battery %'} ${bus.busNumber}`}
                             onChange={e =>
                               setEditingShuttleMap(prev => ({
                                 ...prev,
@@ -1678,6 +1703,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                         <td style={{ padding: '0.7rem' }}>
                           <select
                             value={draft.status}
+                            aria-label={`${isAr ? 'حالة الحافلة' : 'Bus status'} ${bus.busNumber}`}
                             onChange={e =>
                               setEditingShuttleMap(prev => ({
                                 ...prev,
@@ -1702,6 +1728,8 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                             onClick={() => handleSaveShuttle(bus)}
                             className="btn btn-primary btn-sm"
                             data-testid={`admin-save-shuttle-${bus.busNumber}`}
+                            aria-label={`${isAr ? 'حفظ' : 'Save'} ${bus.busNumber}`}
+                            title={isAr ? 'حفظ' : 'Save'}
                           >
                             <Save size={14} />
                           </button>
@@ -1719,10 +1747,9 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
       {/* --- CREATE TRANSIT ROUTE MODAL --- */}
       {routeModalOpen && (
         <div
-          className="modal-overlay active"
-          role="dialog"
-          aria-modal="true"
+          className="modal-overlay open"
           data-testid="admin-route-modal"
+          {...routeDialog}
           style={{
             position: 'fixed',
             inset: 0,
@@ -1758,16 +1785,21 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                 type="button"
                 className="btn-outline"
                 onClick={() => setRouteModalOpen(false)}
+                aria-label={isAr ? 'إغلاق' : 'Close'}
               >
                 <X size={16} />
               </button>
             </div>
             <form onSubmit={handleCreateRoute} style={{ display: 'grid', gap: '0.75rem' }}>
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor="admin-route-code"
+                  style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                >
                   {isAr ? 'رمز المسار (Route Code)' : 'Route Code'}
                 </label>
                 <input
+                  id="admin-route-code"
                   required
                   value={routeForm.routeCode}
                   onChange={e => setRouteForm({ ...routeForm, routeCode: e.target.value })}
@@ -1777,10 +1809,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor="admin-route-name-ar"
+                  style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                >
                   {isAr ? 'اسم المسار (عربي)' : 'Route Name (AR)'}
                 </label>
                 <input
+                  id="admin-route-name-ar"
                   required
                   value={routeForm.nameAr}
                   onChange={e => setRouteForm({ ...routeForm, nameAr: e.target.value })}
@@ -1789,10 +1825,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor="admin-route-name-en"
+                  style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                >
                   {isAr ? 'اسم المسار (إنجليزي)' : 'Route Name (EN)'}
                 </label>
                 <input
+                  id="admin-route-name-en"
                   required
                   value={routeForm.nameEn}
                   onChange={e => setRouteForm({ ...routeForm, nameEn: e.target.value })}
@@ -1826,10 +1866,9 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
       {/* --- CREATE / EDIT ROOM MODAL --- */}
       {roomModalOpen && (
         <div
-          className="modal-overlay active"
-          role="dialog"
-          aria-modal="true"
+          className="modal-overlay open"
           data-testid="admin-room-modal"
+          {...roomDialog}
           style={{
             position: 'fixed',
             inset: 0,
@@ -1850,7 +1889,7 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
               overflowY: 'auto',
               padding: '1.5rem',
               borderRadius: '16px',
-              background: 'var(--surface-main, #0b1c18)',
+              background: 'var(--bg-card-elevated)',
               border: '1px solid var(--border-color)',
             }}
           >
@@ -1887,10 +1926,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
             >
               {!editingRoomId && (
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="admin-room-code"
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'رمز القاعة (Room Code)' : 'Room Code'}
                   </label>
                   <input
+                    id="admin-room-code"
                     required
                     value={roomForm.roomCode}
                     onChange={e => setRoomForm({ ...roomForm, roomCode: e.target.value })}
@@ -1903,10 +1946,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="admin-name-ar"
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'الاسم بالعربي' : 'Name (AR)'}
                   </label>
                   <input
+                    id="admin-name-ar"
                     required
                     value={roomForm.nameAr}
                     onChange={e => setRoomForm({ ...roomForm, nameAr: e.target.value })}
@@ -1915,10 +1962,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="admin-name-en"
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'الاسم بالإنجليزي' : 'Name (EN)'}
                   </label>
                   <input
+                    id="admin-name-en"
                     required
                     value={roomForm.nameEn}
                     onChange={e => setRoomForm({ ...roomForm, nameEn: e.target.value })}
@@ -1930,10 +1981,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="admin-building-ar"
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'المبنى (عربي)' : 'Building (AR)'}
                   </label>
                   <input
+                    id="admin-building-ar"
                     required
                     value={roomForm.buildingAr}
                     onChange={e => setRoomForm({ ...roomForm, buildingAr: e.target.value })}
@@ -1941,10 +1996,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="admin-building-en"
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'المبنى (إنجليزي)' : 'Building (EN)'}
                   </label>
                   <input
+                    id="admin-building-en"
                     required
                     value={roomForm.buildingEn}
                     onChange={e => setRoomForm({ ...roomForm, buildingEn: e.target.value })}
@@ -1955,10 +2014,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="admin-capacity-ar"
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'السعة (عربي)' : 'Capacity (AR)'}
                   </label>
                   <input
+                    id="admin-capacity-ar"
                     required
                     value={roomForm.capacityAr}
                     onChange={e => setRoomForm({ ...roomForm, capacityAr: e.target.value })}
@@ -1966,10 +2029,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="admin-capacity-en"
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'السعة (إنجليزي)' : 'Capacity (EN)'}
                   </label>
                   <input
+                    id="admin-capacity-en"
                     required
                     value={roomForm.capacityEn}
                     onChange={e => setRoomForm({ ...roomForm, capacityEn: e.target.value })}
@@ -1980,10 +2047,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="admin-type-badge-ar"
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'تصنيف القاعة (عربي)' : 'Type Badge (AR)'}
                   </label>
                   <input
+                    id="admin-type-badge-ar"
                     required
                     value={roomForm.typeBadgeAr}
                     onChange={e => setRoomForm({ ...roomForm, typeBadgeAr: e.target.value })}
@@ -1991,10 +2062,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="admin-type-badge-en"
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'تصنيف القاعة (إنجليزي)' : 'Type Badge (EN)'}
                   </label>
                   <input
+                    id="admin-type-badge-en"
                     required
                     value={roomForm.typeBadgeEn}
                     onChange={e => setRoomForm({ ...roomForm, typeBadgeEn: e.target.value })}
@@ -2004,10 +2079,14 @@ export const AdminDashboard: FC<AdminDashboardProps> = ({ isAr = true, onRefresh
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor="admin-specs-separated-by"
+                  style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}
+                >
                   {isAr ? 'التجهيزات (افصل بينها بعلامة |)' : 'Specs (separated by |)'}
                 </label>
                 <input
+                  id="admin-specs-separated-by"
                   value={roomForm.specsArText}
                   onChange={e => setRoomForm({ ...roomForm, specsArText: e.target.value })}
                   className="form-control"

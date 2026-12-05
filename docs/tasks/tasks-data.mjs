@@ -447,6 +447,7 @@ export const tasks = [
     tests: ['Playwright'], blockedBy: [],
   }),
   T('P8-03', 'Responsive + accessibility audit & fixes', {
+    status: 'In Progress', pr: 'PR (fix/P8-03-responsive-a11y)',
     pri: 'Medium', cx: 'M', deps: ['P7-06'], branch: 'fix/P8-03-responsive-a11y',
     goal: 'مراجعة التجاوب وإمكانية الوصول وإصلاحها.',
     files: ['frontend/**'],

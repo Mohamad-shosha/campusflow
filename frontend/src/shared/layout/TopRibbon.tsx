@@ -29,7 +29,7 @@ export const TopRibbon: FC<TopRibbonProps> = ({ flexCount = 0, timeString }) => 
             <strong>{t('ribbon.location')}</strong>
           </span>
           <span className="ribbon-item" style={{ color: 'var(--text-muted)' }}>
-            <span style={{ color: 'var(--fbsu-primary)' }}>🛡️</span>
+            <span style={{ color: 'var(--accent-text)' }}>🛡️</span>
             {t('ribbon.officialBadge')}
           </span>
           <span className="ribbon-item" style={{ color: 'var(--gold-text)' }}>

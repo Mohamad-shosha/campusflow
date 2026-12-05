@@ -3,6 +3,7 @@ import { confetti } from '../../../shared/utils/confetti';
 import { X, Camera, RotateCcw } from 'lucide-react';
 import { QR } from '../../../shared/components/QR';
 import { soundFX } from '../../../shared/utils/sound';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface DigitalPassData {
   spotId: number;
@@ -51,6 +52,11 @@ export const DigitalPassModal: FC<DigitalPassModalProps> = ({
     }
   }, [isOpen, passData]);
 
+  const dialog = useDialog(
+    isAr ? 'تصريح دخول المواقف الذكي' : 'Digital Parking Gate Pass',
+    onClose,
+    isOpen && !!passData
+  );
   if (!isOpen || !passData) return null;
 
   const handleCancelClick = async () => {
@@ -72,6 +78,7 @@ export const DigitalPassModal: FC<DigitalPassModalProps> = ({
         if ((e.target as HTMLElement).id === 'pass-modal-backdrop') onClose();
       }}
       data-testid="digital-pass-modal"
+      {...dialog}
     >
       <div className="modal-content-box" style={{ maxWidth: '480px', padding: '2rem' }}>
         <button className="modal-close-btn" onClick={onClose} type="button" aria-label="Close">
@@ -205,7 +212,7 @@ export const DigitalPassModal: FC<DigitalPassModalProps> = ({
                   width: '100%',
                   justifyContent: 'center',
                   borderColor: 'rgba(239, 68, 68, 0.5)',
-                  color: '#f87171',
+                  color: 'var(--danger-text)',
                 }}
                 onClick={handleCancelClick}
                 disabled={isCancelling}

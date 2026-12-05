@@ -3,6 +3,7 @@ import { X, BookOpen, Plus, AlertCircle } from 'lucide-react';
 import type { TutoringSession } from '../data/campusData';
 import { tutoringApi } from '../api/tutoringApi';
 import { soundFX } from '../../../shared/utils/sound';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface CreateTutoringModalProps {
   isOpen: boolean;
@@ -40,6 +41,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const dialog = useDialog(
+    isAr ? 'طرح جلسة شرح أكاديمي جديدة' : 'Post New Peer Tutoring Session',
+    onClose,
+    isOpen
+  );
   if (!isOpen) return null;
 
   const totalPrice = hourlyRate * durationHours;
@@ -87,6 +93,7 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
         }
       }}
       data-testid="create-tutoring-modal"
+      {...dialog}
     >
       <div className="modal-content-box" style={{ maxWidth: '540px' }}>
         <button
@@ -155,8 +162,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">{isAr ? 'رمز المقرر:' : 'Course Code:'}</label>
+            <label htmlFor="tutoring-new-course-code" className="form-label">
+              {isAr ? 'رمز المقرر:' : 'Course Code:'}
+            </label>
             <input
+              id="tutoring-new-course-code"
               type="text"
               className="form-control"
               value={courseCode}
@@ -166,8 +176,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
           </div>
 
           <div className="form-group">
-            <label className="form-label">{isAr ? 'اسم المقرر الأكاديمي:' : 'Course Name:'}</label>
+            <label htmlFor="tutoring-new-course-name" className="form-label">
+              {isAr ? 'اسم المقرر الأكاديمي:' : 'Course Name:'}
+            </label>
             <input
+              id="tutoring-new-course-name"
               type="text"
               className="form-control"
               value={courseName}
@@ -178,8 +191,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
             <div className="form-group">
-              <label className="form-label">{isAr ? 'التصنيف:' : 'Category:'}</label>
+              <label htmlFor="tutoring-new-category" className="form-label">
+                {isAr ? 'التصنيف:' : 'Category:'}
+              </label>
               <select
+                id="tutoring-new-category"
                 className="form-control"
                 value={category}
                 onChange={e => setCategory(e.target.value)}
@@ -191,8 +207,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
             </div>
 
             <div className="form-group">
-              <label className="form-label">{isAr ? 'المدة:' : 'Duration:'}</label>
+              <label htmlFor="tutoring-new-duration" className="form-label">
+                {isAr ? 'المدة:' : 'Duration:'}
+              </label>
               <select
+                id="tutoring-new-duration"
                 className="form-control"
                 value={durationHours}
                 onChange={e => setDurationHours(Number(e.target.value))}
@@ -204,8 +223,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
             </div>
 
             <div className="form-group">
-              <label className="form-label">{isAr ? 'إجمالي الجلسة:' : 'Total Fee:'}</label>
+              <label htmlFor="tutoring-new-total-fee" className="form-label">
+                {isAr ? 'إجمالي الجلسة:' : 'Total Fee:'}
+              </label>
               <input
+                id="tutoring-new-total-fee"
                 type="text"
                 className="form-control"
                 value={`${totalPrice} SAR`}
@@ -216,10 +238,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
           </div>
 
           <div className="form-group">
-            <label className="form-label">
+            <label htmlFor="tutoring-new-covered-scope-lectures" className="form-label">
               {isAr ? 'المحاضرات والشباتر المشمولة:' : 'Covered Scope / Lectures:'}
             </label>
             <input
+              id="tutoring-new-covered-scope-lectures"
               type="text"
               className="form-control"
               value={coveredLectures}
@@ -229,10 +252,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
           </div>
 
           <div className="form-group">
-            <label className="form-label">
+            <label htmlFor="tutoring-new-description-objectives" className="form-label">
               {isAr ? 'تفاصيل ونقاط الشرح:' : 'Description & Objectives:'}
             </label>
             <textarea
+              id="tutoring-new-description-objectives"
               className="form-control"
               rows={2}
               value={coveredScope}
@@ -243,8 +267,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div className="form-group">
-              <label className="form-label">{isAr ? 'الموعد والتاريخ:' : 'Date & Time:'}</label>
+              <label htmlFor="tutoring-new-date-time" className="form-label">
+                {isAr ? 'الموعد والتاريخ:' : 'Date & Time:'}
+              </label>
               <input
+                id="tutoring-new-date-time"
                 type="text"
                 className="form-control"
                 value={dateTime}
@@ -254,8 +281,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
             </div>
 
             <div className="form-group">
-              <label className="form-label">{isAr ? 'المكان / القاعة:' : 'Location:'}</label>
+              <label htmlFor="tutoring-new-location" className="form-label">
+                {isAr ? 'المكان / القاعة:' : 'Location:'}
+              </label>
               <input
+                id="tutoring-new-location"
                 type="text"
                 className="form-control"
                 value={location}
