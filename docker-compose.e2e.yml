@@ -1,0 +1,33 @@
+# Isolated stack for the end-to-end suite (used by `npm --prefix frontend run e2e`).
+#
+# The e2e tests register users and create bookings, sessions and payments. Run against the
+# development stack, they fill the developer's database with test data. This override gives the
+# suite its own containers, network and database volume, so it can run next to the dev stack and
+# be thrown away afterwards:
+#
+#   docker compose -p fbsu-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+#   ...
+#   docker compose -p fbsu-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v
+#
+# The base file fixes container, volume and network names, so each must be renamed here; without
+# that, this stack would reuse the developer's database volume.
+services:
+  postgres:
+    container_name: fbsu-e2e-postgres
+    # Only the backend talks to the database, inside the network.
+    ports: !reset []
+  backend:
+    container_name: fbsu-e2e-backend
+    ports: !reset []
+  frontend:
+    container_name: fbsu-e2e-frontend
+    ports: !override
+      - '${E2E_PORT:-8090}:80'
+
+volumes:
+  postgres_data:
+    name: fbsu_e2e_postgres_data
+
+networks:
+  fbsu-network:
+    name: fbsu-e2e-network

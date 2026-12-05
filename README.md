@@ -635,16 +635,17 @@ npm --prefix frontend run lint
 # 4. Run Backend ArchUnit & Integration Tests (Maven)
 cd backend && ./mvnw test
 
-# 5. Run the end-to-end suite (Playwright) against the running Docker stack
-docker compose up -d --build --wait
+# 5. Run the end-to-end suite (Playwright) on a throwaway stack
 npx --prefix frontend playwright install chromium   # first time only
-npm --prefix frontend run e2e                        # E2E_BASE_URL overrides http://localhost
+npm --prefix frontend run e2e        # starts docker-compose.e2e.yml (own containers, fresh DB,
+                                     # port 8090), runs the suite, then deletes the stack
+npm --prefix frontend run e2e -- --keep              # keep the stack up afterwards to debug
 npm --prefix frontend run e2e:report                 # open the last HTML report (CI runs)
 ```
 
 ### Testing Capabilities:
 * **Frontend Vitest Suite:** 34 test files containing 136 unit and integration tests verifying modal flows, wallet balance calculations, booking wizards, Saudi license plate parsing, and RTL direction toggles.
-* **End-to-End Suite (Playwright, `frontend/e2e/`):** real-browser user journeys through nginx, the Spring Boot API and PostgreSQL, each in Arabic/light and English/dark: every page on desktop and a 360px phone (no console errors, no horizontal scroll, no broken values), sign-in/sign-out, wallet top-up and tuition payment with exact amounts, parking booking and full refund, Flex-Share offer, claim and cashback (and the ownership rules), study rooms, tutoring, office hours, shuttle passes, and role rules for students, security officers, faculty and admins. Every test registers its own users, so runs are independent; it runs in CI after the Docker smoke test.
+* **End-to-End Suite (Playwright, `frontend/e2e/`):** real-browser user journeys through nginx, the Spring Boot API and PostgreSQL, each in Arabic/light and English/dark: every page on desktop and a 360px phone (no console errors, no horizontal scroll, no broken values), sign-in/sign-out, wallet top-up and tuition payment with exact amounts, parking booking and full refund, Flex-Share offer, claim and cashback (and the ownership rules), study rooms, tutoring, office hours, shuttle passes, and role rules for students, security officers, faculty and admins. Every test registers its own users, so runs are independent. It never touches the development database: locally it runs on its own disposable stack (`docker-compose.e2e.yml`), and in CI after the Docker smoke test.
 * **Accessibility (axe-core, `frontend/e2e/a11y*.spec.ts`):** every page, dialog, form and admin tab is scanned against WCAG 2.1 AA at 1280px, 768px and 360px in both languages and themes; any critical or serious violation fails the build. Keyboard tests check that bay cards and the booking wizard work with Tab/Enter/Space, and that dialogs keep focus inside, close with Escape (only the top one) and return focus to the control that opened them.
 * **ArchUnit Architecture Governance:** Compile-time assertions verifying that business modules do not directly access another module's internal repositories or entities without going through public application services.
 * **Database Isolation Tests:** Testcontainers PostgreSQL integration tests verifying that concurrent parking and study room reservations cannot produce overlapping temporal ranges.

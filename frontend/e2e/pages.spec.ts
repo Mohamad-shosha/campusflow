@@ -1,12 +1,21 @@
 import { registerStudent } from './support/api';
 import { PAGES } from './support/pages';
-import { test, expect, LOCALES, tag, goTo, hasHorizontalOverflow } from './support/fixtures';
+import {
+  test,
+  expect,
+  LOCALES,
+  tag,
+  goTo,
+  hasHorizontalOverflow,
+  WALK_TIMEOUT,
+} from './support/fixtures';
 
 const BROKEN_TEXT = /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date/;
 
 for (const locale of LOCALES) {
   test.describe(`every page renders ${tag(locale)}`, () => {
     test('signed out', async ({ page, openApp }) => {
+      test.setTimeout(WALK_TIMEOUT);
       await openApp(locale);
       for (const tab of PAGES) {
         await goTo(page, tab);
@@ -19,8 +28,7 @@ for (const locale of LOCALES) {
     });
 
     test('signed in as a new student', async ({ page, request, openApp }) => {
-      // Walks all 11 pages; under a full parallel run (axe scans in other workers) this can pass 60s.
-      test.setTimeout(120_000);
+      test.setTimeout(WALK_TIMEOUT);
       const session = await registerStudent(request);
       await openApp({ ...locale, session });
       for (const tab of PAGES) {
