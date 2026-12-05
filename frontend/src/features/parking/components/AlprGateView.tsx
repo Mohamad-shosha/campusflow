@@ -530,10 +530,14 @@ export const AlprGateView: FC<AlprGateViewProps> = ({
                   >
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                       <div>
-                        <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        <label
+                          htmlFor="gate-letters-ar"
+                          style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}
+                        >
                           {isAr ? 'الحروف (عربي)' : 'Letters (Ar)'}
                         </label>
                         <input
+                          id="gate-letters-ar"
                           type="text"
                           placeholder={isAr ? 'مثال: أ ح م' : 'e.g. س ع د'}
                           value={customLetters}
@@ -551,10 +555,14 @@ export const AlprGateView: FC<AlprGateViewProps> = ({
                         />
                       </div>
                       <div>
-                        <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        <label
+                          htmlFor="gate-digits"
+                          style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}
+                        >
                           {isAr ? 'الأرقام' : 'Digits'}
                         </label>
                         <input
+                          id="gate-digits"
                           type="text"
                           placeholder={isAr ? 'مثال: 5501' : 'e.g. 7700'}
                           value={customDigits}

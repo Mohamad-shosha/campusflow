@@ -76,7 +76,7 @@ export const CampusShowcaseHub: FC<CampusShowcaseHubProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.4rem',
-                color: 'var(--fbsu-primary)',
+                color: 'var(--accent-text)',
                 fontWeight: 700,
                 fontSize: '0.85rem',
               }}
@@ -635,7 +635,7 @@ export const CampusShowcaseHub: FC<CampusShowcaseHubProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.4rem',
-                color: 'var(--fbsu-primary)',
+                color: 'var(--accent-text)',
                 fontWeight: 700,
                 fontSize: '0.85rem',
               }}
@@ -839,7 +839,7 @@ export const CampusShowcaseHub: FC<CampusShowcaseHubProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.4rem',
-              color: 'var(--fbsu-primary)',
+              color: 'var(--accent-text)',
               fontWeight: 700,
               fontSize: '0.85rem',
             }}

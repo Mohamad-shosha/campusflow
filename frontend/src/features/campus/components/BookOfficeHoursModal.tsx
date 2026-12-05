@@ -4,6 +4,7 @@ import type { FacultyMember } from '../data/campusData';
 import { officeHoursApi } from '../api/officeHoursApi';
 import { soundFX } from '../../../shared/utils/sound';
 import { slotDayLabel, slotKey, upcomingSlots } from '../utils/officeHourSlots';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface BookOfficeHoursModalProps {
   isOpen: boolean;
@@ -62,6 +63,11 @@ export const BookOfficeHoursModal: FC<BookOfficeHoursModalProps> = ({
     }
   }, [isOpen, faculty, initialSlotTime, isAr]);
 
+  const dialog = useDialog(
+    isAr ? 'حجز موعد ساعة مكتبية' : 'Book Faculty Office Hour Slot',
+    onClose,
+    isOpen && !!faculty
+  );
   if (!isOpen || !faculty) return null;
 
   const visibleSlots = upcomingSlots(faculty.timeSlots);
@@ -138,6 +144,7 @@ export const BookOfficeHoursModal: FC<BookOfficeHoursModalProps> = ({
         if ((e.target as HTMLElement).id === 'faculty-book-backdrop') onClose();
       }}
       data-testid="book-office-hours-modal"
+      {...dialog}
     >
       <div className="modal-content-box" style={{ maxWidth: '540px' }}>
         <button className="modal-close-btn" onClick={onClose} type="button" aria-label="Close">
@@ -218,7 +225,7 @@ export const BookOfficeHoursModal: FC<BookOfficeHoursModalProps> = ({
               <span style={{ color: 'var(--text-muted)' }}>
                 {isAr ? 'الطالب المستفيد:' : 'Student:'}
               </span>
-              <strong style={{ color: 'var(--fbsu-primary)' }}>
+              <strong style={{ color: 'var(--accent-text)' }}>
                 {currentUser.name} ({currentUser.id})
               </strong>
             </div>

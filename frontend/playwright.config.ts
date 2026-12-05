@@ -31,7 +31,15 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
-      testIgnore: /\.mobile\.spec\.ts$/,
+      testIgnore: [/\.mobile\.spec\.ts$/, /a11y\.spec\.ts$/],
+    },
+    {
+      // axe scans of large pages are heavy; more than two at once crashed the headless renderer
+      // on an ordinary dev machine ("Target page, context or browser has been closed").
+      name: 'a11y',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+      testMatch: /a11y\.spec\.ts$/,
+      workers: 2,
     },
     {
       name: 'mobile',

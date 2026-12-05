@@ -3,6 +3,7 @@ import { X, Award, ShieldCheck, Wallet, LogIn, AlertCircle } from 'lucide-react'
 import type { TutoringSession } from '../data/campusData';
 import { tutoringApi } from '../api/tutoringApi';
 import { soundFX } from '../../../shared/utils/sound';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface BookTutoringModalProps {
   isOpen: boolean;
@@ -33,6 +34,11 @@ export const BookTutoringModal: FC<BookTutoringModalProps> = ({
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const dialog = useDialog(
+    isAr ? 'تأكيد حجز جلسة الشرح الأكاديمي' : 'Confirm Peer Tutoring Booking',
+    onClose,
+    isOpen && !!session
+  );
   if (!isOpen || !session) return null;
 
   const hasEnoughBalance = currentUser.walletBalance >= session.totalPrice;
@@ -87,6 +93,7 @@ export const BookTutoringModal: FC<BookTutoringModalProps> = ({
         }
       }}
       data-testid="book-tutoring-modal"
+      {...dialog}
     >
       <div className="modal-content-box" style={{ maxWidth: '540px' }}>
         <button
@@ -159,7 +166,7 @@ export const BookTutoringModal: FC<BookTutoringModalProps> = ({
               <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.78rem' }}>
                 {isAr ? 'الموعد والمدة:' : 'Schedule & Duration:'}
               </span>
-              <strong style={{ color: 'var(--fbsu-primary)' }}>
+              <strong style={{ color: 'var(--accent-text)' }}>
                 {session.dateTime} ({session.durationHours}h)
               </strong>
             </div>

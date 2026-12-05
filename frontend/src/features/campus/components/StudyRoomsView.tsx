@@ -528,7 +528,7 @@ export const StudyRoomsView: FC<StudyRoomsViewProps> = ({
         <div className="rooms-hub-head-actions">
           <div
             className="rooms-view-switch"
-            role="tablist"
+            role="group"
             aria-label={isAr ? 'طريقة العرض' : 'View mode'}
           >
             {(
@@ -541,8 +541,7 @@ export const StudyRoomsView: FC<StudyRoomsViewProps> = ({
               <button
                 key={v.id}
                 type="button"
-                role="tab"
-                aria-selected={viewMode === v.id}
+                aria-pressed={viewMode === v.id}
                 className={`rooms-view-btn ${viewMode === v.id ? 'active' : ''}`}
                 onClick={() => {
                   soundFX.playClick();

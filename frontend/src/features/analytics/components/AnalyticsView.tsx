@@ -305,7 +305,7 @@ export const AnalyticsView: FC<AnalyticsViewProps> = ({ isAr }) => {
                 style={{
                   fontSize: '1.45rem',
                   fontWeight: 800,
-                  color: 'var(--fbsu-primary)',
+                  color: 'var(--accent-text)',
                   marginTop: '0.2rem',
                 }}
               >

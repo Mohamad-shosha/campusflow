@@ -289,7 +289,7 @@ export const Header: FC<HeaderProps> = ({
                   type="button"
                   className={`cf-nav__link ${isGroupActive(group) ? 'is-active' : ''}`}
                   aria-expanded={isOpen}
-                  aria-haspopup="true"
+                  aria-controls={`cf-menu-${group.id}`}
                   data-nav-group={group.id}
                   onClick={e => {
                     e.stopPropagation();
@@ -300,7 +300,9 @@ export const Header: FC<HeaderProps> = ({
                   <span>{group.label}</span>
                   <ChevronDown size={14} className="cf-caret" />
                 </button>
-                <div className="cf-menu" role="menu">
+                {/* A disclosure of navigation buttons, not an ARIA menu (role="menu" would
+                    require menuitem children and arrow-key handling). */}
+                <div className="cf-menu" id={`cf-menu-${group.id}`}>
                   {group.items.map(leaf => renderLeaf(leaf))}
                 </div>
               </div>
@@ -331,7 +333,8 @@ export const Header: FC<HeaderProps> = ({
             onClick={onOpenNotifications}
             type="button"
             title={t('utilities.notificationsTitle')}
-            aria-label={t('utilities.notificationsTitle')}
+            // The visible badge text (the unread count) must be part of the accessible name.
+            aria-label={`${t('utilities.notificationsTitle')} ${unread > 99 ? '99+' : unread}`}
             data-testid="header-notifications-btn"
           >
             <Bell size={18} />

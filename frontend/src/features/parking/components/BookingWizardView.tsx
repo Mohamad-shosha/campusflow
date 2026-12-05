@@ -304,48 +304,54 @@ export const BookingWizardView: FC<BookingWizardViewProps> = ({
 
           {/* Academic Schedule Pattern Selector */}
           <div className="form-group">
-            <label className="form-label">
+            <label className="form-label" id="wizard-pattern-label">
               {isAr
                 ? '1. نظام الجدول الأكاديمي بجامعة فهد بن سلطان:'
                 : '1. FBSU Class Schedule Pattern:'}
             </label>
-            <div className="schedule-pattern-picker" id="pattern-picker">
-              <div
+            <div
+              className="schedule-pattern-picker"
+              id="pattern-picker"
+              role="group"
+              aria-labelledby="wizard-pattern-label"
+            >
+              <button
+                type="button"
                 className={`pattern-option ${schedulePattern === 'sun-tue' ? 'selected' : ''}`}
+                aria-pressed={schedulePattern === 'sun-tue'}
                 onClick={() => setSchedulePattern('sun-tue')}
-                role="button"
-                tabIndex={0}
               >
                 <h5>{isAr ? 'الأحد / الثلاثاء' : 'Sun / Tue'}</h5>
                 <span>{isAr ? 'محاضرات منتظمة' : 'Standard Lectures'}</span>
-              </div>
-              <div
+              </button>
+              <button
+                type="button"
                 className={`pattern-option ${schedulePattern === 'mon-wed' ? 'selected' : ''}`}
+                aria-pressed={schedulePattern === 'mon-wed'}
                 onClick={() => setSchedulePattern('mon-wed')}
-                role="button"
-                tabIndex={0}
               >
                 <h5>{isAr ? 'الاثنين / الأربعاء' : 'Mon / Wed'}</h5>
                 <span>{isAr ? 'محاضرات منتظمة' : 'Standard Lectures'}</span>
-              </div>
-              <div
+              </button>
+              <button
+                type="button"
                 className={`pattern-option ${schedulePattern === 'thu-labs' ? 'selected' : ''}`}
+                aria-pressed={schedulePattern === 'thu-labs'}
                 onClick={() => setSchedulePattern('thu-labs')}
-                role="button"
-                tabIndex={0}
               >
                 <h5>{isAr ? 'الخميس (معامل)' : 'Thu (Labs)'}</h5>
                 <span>{isAr ? 'أيام اللابات والمختبرات' : 'Lab Sessions'}</span>
-              </div>
+              </button>
             </div>
           </div>
 
           {/* Target College */}
           <div className="form-group">
-            <label className="form-label">
+            <label className="form-label" htmlFor="wizard-college">
               {isAr ? '2. الكلية المستهدفة (لاختيار أقرب موقف):' : '2. Target College:'}
             </label>
             <select
+              id="wizard-college"
               value={selectedCollege}
               onChange={e => setSelectedCollege(e.target.value)}
               className="form-control"
@@ -370,47 +376,48 @@ export const BookingWizardView: FC<BookingWizardViewProps> = ({
 
           {/* Tariff Plan */}
           <div className="form-group">
-            <label className="form-label">
+            <label className="form-label" id="wizard-tariff-label">
               {isAr ? '3. نوع الباقة / التعرفة:' : '3. Tariff Plan:'}
             </label>
-            <div className="tariff-picker-grid">
-              <div
+            <div className="tariff-picker-grid" role="group" aria-labelledby="wizard-tariff-label">
+              <button
+                type="button"
                 className={`pattern-option ${tariffPlan === 'hourly' ? 'selected' : ''}`}
+                aria-pressed={tariffPlan === 'hourly'}
                 onClick={() => setTariffPlan('hourly')}
-                role="button"
-                tabIndex={0}
               >
                 <h5>{isAr ? 'بالساعة' : 'Hourly'}</h5>
                 <span style={{ color: 'var(--gold-text)' }}>5.75 SAR/h</span>
-              </div>
-              <div
+              </button>
+              <button
+                type="button"
                 className={`pattern-option ${tariffPlan === 'daily' ? 'selected' : ''}`}
+                aria-pressed={tariffPlan === 'daily'}
                 onClick={() => setTariffPlan('daily')}
-                role="button"
-                tabIndex={0}
               >
                 <h5>{isAr ? 'يومي كامل' : 'Daily Cap'}</h5>
                 <span style={{ color: 'var(--gold-text)' }}>25.00 SAR</span>
-              </div>
-              <div
+              </button>
+              <button
+                type="button"
                 className={`pattern-option ${tariffPlan === 'monthly' ? 'selected' : ''}`}
+                aria-pressed={tariffPlan === 'monthly'}
                 onClick={() => setTariffPlan('monthly')}
-                role="button"
-                tabIndex={0}
               >
                 <h5>{isAr ? 'اشتراك شهري' : 'Monthly'}</h5>
                 <span style={{ color: 'var(--gold-text)' }}>25.00 SAR/day</span>
-              </div>
+              </button>
             </div>
           </div>
 
           {/* Spot Picker */}
           <div className="form-group">
-            <label className="form-label">
+            <label className="form-label" htmlFor="wizard-spot">
               {isAr ? '4. اختيار الموقف المطلوب في هذا القطاع:' : '4. Select Parking Bay:'}
             </label>
             {availableSpots.length > 0 ? (
               <select
+                id="wizard-spot"
                 value={selectedSpotId}
                 onChange={e => {
                   const sId = e.target.value;
@@ -447,15 +454,19 @@ export const BookingWizardView: FC<BookingWizardViewProps> = ({
           {/* Time Range */}
           {tariffPlan === 'hourly' && (
             <div className="form-group">
-              <label className="form-label">
+              <label className="form-label" id="wizard-hours-label">
                 {isAr ? '5. الساعات المطلوبة للموقف:' : '5. Required Hours:'}
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="wizard-time-from"
+                    style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'من الساعة:' : 'From:'}
-                  </span>
+                  </label>
                   <input
+                    id="wizard-time-from"
                     type="time"
                     className="form-control"
                     value={timeFrom}
@@ -463,10 +474,14 @@ export const BookingWizardView: FC<BookingWizardViewProps> = ({
                   />
                 </div>
                 <div>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor="wizard-time-to"
+                    style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}
+                  >
                     {isAr ? 'إلى الساعة:' : 'To:'}
-                  </span>
+                  </label>
                   <input
+                    id="wizard-time-to"
                     type="time"
                     className="form-control"
                     value={timeTo}
@@ -606,7 +621,7 @@ export const BookingWizardView: FC<BookingWizardViewProps> = ({
             <h4 style={{ color: 'var(--text-main)', fontWeight: 800, fontSize: '1.05rem' }}>
               {isAr ? 'جامعة فهد بن سلطان' : 'Fahad Bin Sultan University'}
             </h4>
-            <span style={{ fontSize: '0.75rem', color: 'var(--fbsu-primary)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--accent-text)' }}>
               {isAr
                 ? 'فاتورة تصريح المواقف الذكية (Smart Pass Receipt)'
                 : 'Smart Parking Pass Receipt'}

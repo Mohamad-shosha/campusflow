@@ -271,6 +271,7 @@ export const PayTuitionModal: FC<PayTuitionModalProps> = ({
         {paymentMode === 'CUSTOM' && (
           <div>
             <label
+              htmlFor="tuition-pay-installment-amount-sar"
               style={{
                 display: 'block',
                 fontSize: '0.85rem',
@@ -281,6 +282,7 @@ export const PayTuitionModal: FC<PayTuitionModalProps> = ({
               {isAr ? 'أدخل مبلغ الدفعة (ر.س)' : 'Installment Amount (SAR)'}
             </label>
             <input
+              id="tuition-pay-installment-amount-sar"
               type="number"
               min="1"
               max={Math.min(remaining, walletBalance)}

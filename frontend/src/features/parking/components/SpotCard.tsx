@@ -68,6 +68,7 @@ export const SpotCard: FC<SpotCardProps> = ({ spot, isAr, isCurrentUserSpot = fa
   }
 
   const carTheme = getCarVisualTheme(spot);
+  const bayLabelId = `spot-${spot.id}-bay`;
 
   return (
     <div
@@ -77,15 +78,6 @@ export const SpotCard: FC<SpotCardProps> = ({ spot, isAr, isCurrentUserSpot = fa
       onClick={() => {
         soundFX.playClick();
         onClick(spot);
-      }}
-      role="button"
-      tabIndex={0}
-      onKeyDown={e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          soundFX.playClick();
-          onClick(spot);
-        }
       }}
     >
       {/* 1. Header Strip: Brand/Zone Eyebrow + Bay Badge + Live Status */}
@@ -118,7 +110,9 @@ export const SpotCard: FC<SpotCardProps> = ({ spot, isAr, isCurrentUserSpot = fa
 
         <div className="card-badges-stack">
           <div className="bay-indicator-chip">
-            <span className="bay-num-text">#{String(spot.id).padStart(2, '0')}</span>
+            <span className="bay-num-text" id={bayLabelId}>
+              #{String(spot.id).padStart(2, '0')}
+            </span>
             <div
               className="iot-ceiling-sensor-mini"
               title={`IoT Sensor: ${badgeText}`}
@@ -297,14 +291,15 @@ export const SpotCard: FC<SpotCardProps> = ({ spot, isAr, isCurrentUserSpot = fa
         )}
       </div>
 
-      {/* 4. Full-Width Rounded Action Button (matching the user's reference slide) */}
+      {/* 4. Full-Width Rounded Action Button. It is the card's only focusable control: its click
+          bubbles to the card's handler, and keyboard users reach it with Tab + Enter/Space. */}
       <div className="card-cta-row">
         {!isOccupied && !isFlex ? (
-          <button type="button" className="btn-gold card-action-btn">
+          <button type="button" className="btn-gold card-action-btn" aria-describedby={bayLabelId}>
             <span>{isAr ? 'احجز الموقف الآن' : 'Reserve Spot'}</span>
           </button>
         ) : isFlex ? (
-          <button type="button" className="btn-gold card-action-btn">
+          <button type="button" className="btn-gold card-action-btn" aria-describedby={bayLabelId}>
             <RefreshCw size={12} className="spin-slow" />
             <span>{isAr ? 'تبادل ذكي (AI Flex)' : 'Swap Spot'}</span>
           </button>
@@ -312,12 +307,13 @@ export const SpotCard: FC<SpotCardProps> = ({ spot, isAr, isCurrentUserSpot = fa
           <button
             type="button"
             className="btn-primary card-action-btn"
+            aria-describedby={bayLabelId}
             style={{ background: '#2563eb', borderColor: '#3b82f6' }}
           >
             <span>{isAr ? 'تصريحك الرقمي' : 'Digital Pass'}</span>
           </button>
         ) : (
-          <button type="button" className="btn-glass card-action-btn">
+          <button type="button" className="btn-glass card-action-btn" aria-describedby={bayLabelId}>
             <span>{isAr ? 'عرض تفاصيل الموقف' : 'View Bay Details'}</span>
           </button>
         )}

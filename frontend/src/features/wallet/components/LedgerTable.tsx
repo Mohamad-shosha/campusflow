@@ -142,8 +142,13 @@ export const LedgerTable: FC<LedgerTableProps> = ({
         </div>
       </div>
 
-      {/* Table Container */}
-      <div style={{ overflowX: 'auto' }}>
+      {/* Table Container: scrolls sideways on phones, so it must be keyboard-focusable. */}
+      <div
+        style={{ overflowX: 'auto' }}
+        role="region"
+        aria-label={isAr ? 'جدول المعاملات' : 'Transactions table'}
+        tabIndex={0}
+      >
         <table
           style={{
             width: '100%',

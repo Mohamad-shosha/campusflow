@@ -3,6 +3,7 @@ import { X, DoorClosed, Calendar, AlertCircle, LogIn } from 'lucide-react';
 import type { StudyRoom } from '../data/campusData';
 import { roomsApi, type BookRoomPayload } from '../api/roomsApi';
 import { soundFX } from '../../../shared/utils/sound';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface BookRoomModalProps {
   isOpen: boolean;
@@ -60,6 +61,11 @@ export const BookRoomModal: FC<BookRoomModalProps> = ({
     }
   }, [isOpen, room]);
 
+  const dialog = useDialog(
+    isAr ? 'حجز قاعة أو معمل للعمل الجماعي' : 'Reserve Lab / Study Pod',
+    onClose,
+    isOpen && !!room
+  );
   if (!isOpen || !room) return null;
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
@@ -156,6 +162,7 @@ export const BookRoomModal: FC<BookRoomModalProps> = ({
         if ((e.target as HTMLElement).id === 'room-book-backdrop') onClose();
       }}
       data-testid="book-room-modal"
+      {...dialog}
     >
       <div className="modal-content-box" style={{ maxWidth: '540px' }}>
         <button className="modal-close-btn" onClick={onClose} type="button" aria-label="Close">
@@ -238,7 +245,7 @@ export const BookRoomModal: FC<BookRoomModalProps> = ({
               <span style={{ color: 'var(--text-muted)' }}>
                 {isAr ? 'قائد المجموعة:' : 'Team Lead:'}
               </span>
-              <strong style={{ color: 'var(--fbsu-primary)' }}>
+              <strong style={{ color: 'var(--accent-text)' }}>
                 {currentUser.name} ({currentUser.id})
               </strong>
             </div>

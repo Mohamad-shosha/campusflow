@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { profileApi } from '../api/profileApi';
 import { useAppPreferences } from '../../../shared/context/AppPreferencesContext';
 import { SaudiPlate } from '../../../shared/components/SaudiPlate';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface ProfileModalProps {
   isOpen: boolean;
@@ -75,6 +76,7 @@ export const ProfileModal: FC<ProfileModalProps> = ({
     }
   }, [isOpen, user]);
 
+  const dialog = useDialog(isAr ? 'الملف الشخصي' : 'My profile', onClose, isOpen && !!user);
   if (!isOpen || !user) return null;
 
   const extractError = (err: unknown, fallbackAr: string, fallbackEn: string): string => {
@@ -298,6 +300,7 @@ export const ProfileModal: FC<ProfileModalProps> = ({
         if ((e.target as HTMLElement).id === 'profile-modal-backdrop') onClose();
       }}
       data-testid="profile-modal-overlay"
+      {...dialog}
     >
       <div
         className="modal-content-box"
@@ -469,10 +472,11 @@ export const ProfileModal: FC<ProfileModalProps> = ({
               }}
             >
               <div className="form-group">
-                <label className="form-label">
+                <label htmlFor="profile-full-name-arabic" className="form-label">
                   {isAr ? 'الاسم الكامل بالعربية:' : 'Full Name (Arabic):'}
                 </label>
                 <input
+                  id="profile-full-name-arabic"
                   type="text"
                   className="form-control"
                   value={fullNameAr}
@@ -482,10 +486,11 @@ export const ProfileModal: FC<ProfileModalProps> = ({
               </div>
 
               <div className="form-group">
-                <label className="form-label">
+                <label htmlFor="profile-full-name-english" className="form-label">
                   {isAr ? 'الاسم الكامل بالإنجليزية:' : 'Full Name (English):'}
                 </label>
                 <input
+                  id="profile-full-name-english"
                   type="text"
                   className="form-control"
                   value={fullNameEn}
@@ -504,8 +509,11 @@ export const ProfileModal: FC<ProfileModalProps> = ({
               }}
             >
               <div className="form-group">
-                <label className="form-label">{isAr ? 'رقم الجوال:' : 'Mobile Phone:'}</label>
+                <label htmlFor="profile-mobile-phone" className="form-label">
+                  {isAr ? 'رقم الجوال:' : 'Mobile Phone:'}
+                </label>
                 <input
+                  id="profile-mobile-phone"
                   type="tel"
                   className="form-control"
                   placeholder="0501234567"
@@ -516,10 +524,11 @@ export const ProfileModal: FC<ProfileModalProps> = ({
               </div>
 
               <div className="form-group">
-                <label className="form-label">
+                <label htmlFor="profile-academic-major-department" className="form-label">
                   {isAr ? 'التخصص / القسم الأكاديمي:' : 'Academic Major / Department:'}
                 </label>
                 <input
+                  id="profile-academic-major-department"
                   type="text"
                   className="form-control"
                   placeholder={isAr ? 'مثال: هندسة البرمجيات' : 'e.g. Software Engineering'}
@@ -781,10 +790,11 @@ export const ProfileModal: FC<ProfileModalProps> = ({
         {activeTab === 'security' && (
           <form onSubmit={handleChangePassword} data-testid="profile-password-form">
             <div className="form-group" style={{ marginBottom: '0.85rem' }}>
-              <label className="form-label">
+              <label htmlFor="profile-current-password" className="form-label">
                 {isAr ? 'كلمة المرور الحالية:' : 'Current Password:'}
               </label>
               <input
+                id="profile-current-password"
                 type="password"
                 className="form-control"
                 value={currentPassword}
@@ -794,12 +804,13 @@ export const ProfileModal: FC<ProfileModalProps> = ({
             </div>
 
             <div className="form-group" style={{ marginBottom: '0.85rem' }}>
-              <label className="form-label">
+              <label htmlFor="profile-new-password-min-8" className="form-label">
                 {isAr
                   ? 'كلمة المرور الجديدة (8 خانات على الأقل):'
                   : 'New Password (min 8 characters):'}
               </label>
               <input
+                id="profile-new-password-min-8"
                 type="password"
                 className="form-control"
                 value={newPassword}
@@ -809,10 +820,11 @@ export const ProfileModal: FC<ProfileModalProps> = ({
             </div>
 
             <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-              <label className="form-label">
+              <label htmlFor="profile-confirm-new-password" className="form-label">
                 {isAr ? 'تأكيد كلمة المرور الجديدة:' : 'Confirm New Password:'}
               </label>
               <input
+                id="profile-confirm-new-password"
                 type="password"
                 className="form-control"
                 value={confirmPassword}

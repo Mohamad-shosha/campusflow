@@ -40,6 +40,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("dev")
 class RoomsControllerIntegrationTest extends AbstractPostgresIntegrationTest {
 
+    private static final java.time.format.DateTimeFormatter CAMPUS_HH_MM =
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm").withZone(java.time.ZoneId.of("Asia/Riyadh"));
+
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -122,6 +126,9 @@ class RoomsControllerIntegrationTest extends AbstractPostgresIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.roomCode").value("ROOM-A04"))
                 .andExpect(jsonPath("$.activeBooking.purpose").value(bookReq.purpose()))
+                // Labels are campus (KSA) time from the instants, not the device-zone text sent
+                .andExpect(jsonPath("$.activeBooking.startLabel").value(CAMPUS_HH_MM.format(start)))
+                .andExpect(jsonPath("$.activeBooking.endLabel").value(CAMPUS_HH_MM.format(end)))
                 .andReturn();
 
         JsonNode responseNode = objectMapper.readTree(bookRes.getResponse().getContentAsString());

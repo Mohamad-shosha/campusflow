@@ -28,13 +28,38 @@ for (const locale of LOCALES) {
     });
 
     test('enrol in a tutoring session and pay the tutor', async ({ page, request, openApp }) => {
+      // A fresh tutor publishes a one-seat session, so the test never depends on (or fills up)
+      // the seeded sessions: enrolments cannot be cancelled, and full sessions hide the button.
+      const tutor = await registerStudent(request, 'Tutor');
+      const published = await postJson<{ sessionCode: string; totalPrice: number }>(
+        request,
+        '/tutoring/sessions',
+        tutor,
+        {
+          courseCode: `E2E-${Date.now().toString(36).toUpperCase()}`,
+          courseNameAr: 'مراجعة اختبار',
+          courseNameEn: 'E2E review',
+          coveredLectures: '1-3',
+          coveredScope: 'End-to-end test session',
+          category: 'general',
+          durationHours: 1,
+          scheduleText: 'Sun 10:00',
+          location: 'Library',
+          maxCapacity: 1,
+        }
+      );
+      expect(published.status, 'tutor publishes a session').toBe(201);
+      const { sessionCode } = published.json;
+      const tutorBefore = await balance(request, tutor);
+
       const student = await registerStudent(request, 'Tutoring');
       await topUp(request, student, 300);
       await openApp({ ...locale, session: student });
       await goTo(page, 'tutoring');
 
-      const bookButton = page.locator('[data-testid^="book-tutoring-btn-"]:enabled').first();
-      await expect(bookButton).toBeVisible();
+      const bookButton = page.getByTestId(`book-tutoring-btn-${sessionCode}`);
+      await expect(bookButton).toBeEnabled();
+      await bookButton.scrollIntoViewIfNeeded();
       await bookButton.click();
       await expect(page.getByTestId('book-tutoring-modal')).toBeVisible();
       const before = await balance(request, student);
@@ -48,6 +73,8 @@ for (const locale of LOCALES) {
       const after = await balance(request, student);
       expect(after).toBeLessThan(before);
       if (!Number.isNaN(paid)) expect(after).toBeCloseTo(before - paid, 2);
+      // The money moves to the tutor, exactly once.
+      expect(await balance(request, tutor)).toBeCloseTo(tutorBefore + (before - after), 2);
     });
 
     test('book an office-hour slot, then cancel it', async ({ page, request, openApp }) => {

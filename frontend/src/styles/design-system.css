@@ -688,7 +688,9 @@ body.theme-light .uni-ribbon {
 .uni-ribbon .ribbon-item * {
   color: rgba(255, 255, 255, 0.85) !important;
 }
-@media (max-width: 760px) {
+/* Same breakpoint as main.css's mobile block, so the ribbon is never a sideways-scrolling strip
+   (a scroll region keyboard users cannot reach). */
+@media (max-width: 768px) {
   .uni-ribbon {
     display: none;
   }
@@ -897,7 +899,8 @@ body.theme-light .uni-ribbon {
   height: 17px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--status-occupied);
+  /* Fixed deep red: white on the dark theme's #f43f5e is only 3.7:1. */
+  background: #e11d48;
   color: #fff;
   font-size: 0.65rem;
   font-weight: 800;
@@ -1112,7 +1115,7 @@ body.theme-light .uni-ribbon {
   font-size: var(--fs-xs) !important;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--gold-text) !important;
+  color: var(--footer-accent) !important;
   margin-bottom: var(--sp-3) !important;
 }
 
@@ -1135,7 +1138,7 @@ body.theme-light .uni-ribbon {
 }
 .main-footer .cf-footer__links a:hover,
 .main-footer .cf-footer__links button:hover {
-  color: var(--gold-text) !important;
+  color: var(--footer-accent) !important;
 }
 
 .main-footer .cf-footer__contact p {
@@ -1551,8 +1554,8 @@ body.theme-light .cf-photo-hero {
   --text-strong: #0f172a;
   --text-muted: #334155;
   --text-dim: #475569;
-  --gold-text: #946812;
-  --accent-text: #0d7a6d;
+  --gold-text: #866010;
+  --accent-text: #0b6e62;
   --bg-card: rgba(255, 255, 255, 0.86);
   --border-subtle: rgba(17, 110, 99, 0.16);
   --surface-soft-2: rgba(15, 23, 42, 0.06);

@@ -33,6 +33,15 @@ export const test = base.extend<Fixtures>({
         // (wrong password, forbidden action) assert it themselves. 5xx is caught below.
         if (/Failed to load resource: the server responded with a status of 4\d\d/.test(msg.text()))
           return;
+        // A third-party download (Google Fonts) dropped by the network is not an app failure;
+        // failed loads from the app's own origin still fail the test.
+        const source = msg.location().url;
+        if (
+          /^Failed to load resource/.test(msg.text()) &&
+          source &&
+          new URL(source).origin !== new URL(page.url()).origin
+        )
+          return;
         problems.push(`console: ${msg.text().slice(0, 300)}`);
       });
       page.on('pageerror', err => problems.push(`pageerror: ${String(err).slice(0, 300)}`));

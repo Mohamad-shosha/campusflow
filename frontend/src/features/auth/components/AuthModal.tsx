@@ -10,6 +10,7 @@ import {
 } from '../schemas/authValidation';
 import { useAuth } from '../context/AuthContext';
 import { useAppPreferences } from '../../../shared/context/AppPreferencesContext';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 /**
  * Demo login shortcuts use accounts created by the backend `dev` profile seeders.
@@ -63,6 +64,17 @@ export const AuthModal: FC<AuthModalProps> = ({
     },
   });
 
+  const dialog = useDialog(
+    activeTab === 'login'
+      ? isAr
+        ? 'تسجيل الدخول'
+        : 'Sign in'
+      : isAr
+        ? 'إنشاء حساب'
+        : 'Create account',
+    onClose,
+    isOpen
+  );
   if (!isOpen) return null;
 
   const onLogin = async (data: LoginFormData) => {
@@ -111,7 +123,7 @@ export const AuthModal: FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay open" data-testid="auth-modal-overlay">
+    <div className="modal-overlay open" data-testid="auth-modal-overlay" {...dialog}>
       <div className="modal-content-box" style={{ maxWidth: '520px', position: 'relative' }}>
         <button
           className="modal-close-btn"
@@ -400,10 +412,11 @@ export const AuthModal: FC<AuthModalProps> = ({
               }}
             >
               <div className="form-group">
-                <label className="form-label">
+                <label htmlFor="auth-full-name-arabic" className="form-label">
                   {isAr ? 'الاسم بالعربية:' : 'Full Name (Arabic):'}
                 </label>
                 <input
+                  id="auth-full-name-arabic"
                   type="text"
                   className="form-control"
                   placeholder={isAr ? 'مثال: أحمد العطوي' : 'أحمد العطوي'}
@@ -417,8 +430,11 @@ export const AuthModal: FC<AuthModalProps> = ({
               </div>
 
               <div className="form-group">
-                <label className="form-label">Name in English:</label>
+                <label htmlFor="auth-name-in-english" className="form-label">
+                  Name in English:
+                </label>
                 <input
+                  id="auth-name-in-english"
                   type="text"
                   className="form-control"
                   placeholder="e.g. Ahmed Al-Atwi"
@@ -441,8 +457,11 @@ export const AuthModal: FC<AuthModalProps> = ({
               }}
             >
               <div className="form-group">
-                <label className="form-label">{isAr ? 'الرقم الجامعي:' : 'University ID:'}</label>
+                <label htmlFor="auth-university-id" className="form-label">
+                  {isAr ? 'الرقم الجامعي:' : 'University ID:'}
+                </label>
                 <input
+                  id="auth-university-id"
                   type="text"
                   className="form-control"
                   placeholder="20240192"
@@ -456,10 +475,10 @@ export const AuthModal: FC<AuthModalProps> = ({
               </div>
 
               <div className="form-group">
-                <label className="form-label">
+                <label htmlFor="auth-academic-role" className="form-label">
                   {isAr ? 'الصفة الأكاديمية:' : 'Academic Role:'}
                 </label>
-                <select className="form-control" {...regField('userType')}>
+                <select id="auth-academic-role" className="form-control" {...regField('userType')}>
                   <option value="STUDENT">{isAr ? 'طالب جامعي' : 'University Student'}</option>
                   <option value="FACULTY">{isAr ? 'عضو هيئة تدريس' : 'Faculty Member'}</option>
                   <option value="STAFF">{isAr ? 'موظف إداري' : 'Administrative Staff'}</option>
@@ -468,10 +487,11 @@ export const AuthModal: FC<AuthModalProps> = ({
             </div>
 
             <div className="form-group" style={{ marginBottom: '0.85rem' }}>
-              <label className="form-label">
+              <label htmlFor="auth-university-email" className="form-label">
                 {isAr ? 'البريد الإلكتروني الجامعي:' : 'University Email:'}
               </label>
               <input
+                id="auth-university-email"
                 type="email"
                 className="form-control"
                 placeholder="student@fbsu.edu.sa"
@@ -493,8 +513,11 @@ export const AuthModal: FC<AuthModalProps> = ({
               }}
             >
               <div className="form-group">
-                <label className="form-label">{isAr ? 'كلمة المرور:' : 'Password:'}</label>
+                <label htmlFor="auth-password" className="form-label">
+                  {isAr ? 'كلمة المرور:' : 'Password:'}
+                </label>
                 <input
+                  id="auth-password"
                   type="password"
                   className="form-control"
                   placeholder={isAr ? '8 خانات على الأقل' : 'At least 8 characters'}
@@ -508,10 +531,11 @@ export const AuthModal: FC<AuthModalProps> = ({
               </div>
 
               <div className="form-group">
-                <label className="form-label">
+                <label htmlFor="auth-mobile-phone-optional" className="form-label">
                   {isAr ? 'رقم الجوال (اختياري):' : 'Mobile Phone (Optional):'}
                 </label>
                 <input
+                  id="auth-mobile-phone-optional"
                   type="tel"
                   className="form-control"
                   placeholder="0501234567"

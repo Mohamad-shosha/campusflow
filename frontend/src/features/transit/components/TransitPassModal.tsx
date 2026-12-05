@@ -5,6 +5,7 @@ import { X, Bus, CheckCircle2, MapPin, Clock, ArrowRight, ShieldCheck } from 'lu
 import { QR } from '../../../shared/components/QR';
 import { soundFX } from '../../../shared/utils/sound';
 import type { TransitPass } from '../types/transit';
+import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface TransitPassModalProps {
   isOpen: boolean;
@@ -29,6 +30,8 @@ export const TransitPassModal: FC<TransitPassModalProps> = ({ isOpen, pass, isAr
     }
   }, [isOpen, pass]);
 
+  const dialog = useDialog(isAr ? 'تذكرة الصعود' : 'Boarding pass', onClose, isOpen && !!pass);
+
   if (!isOpen || !pass) return null;
 
   // Rendered on <body>: inside the page a transformed ancestor turned `position: fixed` into
@@ -37,8 +40,7 @@ export const TransitPassModal: FC<TransitPassModalProps> = ({ isOpen, pass, isAr
     <div className="transit-scope">
       <div
         data-testid="transit-pass-modal"
-        role="dialog"
-        aria-modal="true"
+        {...dialog}
         aria-labelledby="transit-pass-title"
         className="transit-pass-overlay fixed inset-0 z-50 flex p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
         onClick={onClose}

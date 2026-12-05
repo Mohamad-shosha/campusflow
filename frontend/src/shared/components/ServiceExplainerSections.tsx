@@ -85,7 +85,7 @@ export const ServiceExplainerSections: FC<ServiceExplainerSectionsProps> = ({ se
                   <div className="step-card-num">01</div>
                   <div
                     className="step-card-icon-wrap"
-                    style={{ background: 'rgba(17, 110, 99, 0.15)', color: 'var(--fbsu-primary)' }}
+                    style={{ background: 'rgba(17, 110, 99, 0.15)', color: 'var(--accent-text)' }}
                   >
                     <MapPin size={24} />
                   </div>
@@ -358,7 +358,7 @@ export const ServiceExplainerSections: FC<ServiceExplainerSectionsProps> = ({ se
                   <div className="step-card-num">NOC</div>
                   <div
                     className="step-card-icon-wrap"
-                    style={{ background: 'rgba(17, 110, 99, 0.15)', color: 'var(--fbsu-primary)' }}
+                    style={{ background: 'rgba(17, 110, 99, 0.15)', color: 'var(--accent-text)' }}
                   >
                     <ShieldCheck size={24} />
                   </div>
@@ -504,7 +504,7 @@ export const ServiceExplainerSections: FC<ServiceExplainerSectionsProps> = ({ se
                   <div className="step-card-num">02</div>
                   <div
                     className="step-card-icon-wrap"
-                    style={{ background: 'rgba(17, 110, 99, 0.15)', color: 'var(--fbsu-primary)' }}
+                    style={{ background: 'rgba(17, 110, 99, 0.15)', color: 'var(--accent-text)' }}
                   >
                     <CreditCard size={24} />
                   </div>
@@ -610,7 +610,7 @@ export const ServiceExplainerSections: FC<ServiceExplainerSectionsProps> = ({ se
                   <div className="step-card-num">01</div>
                   <div
                     className="step-card-icon-wrap"
-                    style={{ background: 'rgba(17, 110, 99, 0.15)', color: 'var(--fbsu-primary)' }}
+                    style={{ background: 'rgba(17, 110, 99, 0.15)', color: 'var(--accent-text)' }}
                   >
                     <BookOpen size={24} />
                   </div>
