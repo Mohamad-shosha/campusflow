@@ -164,7 +164,7 @@ export const SpotDetailsModal: FC<SpotDetailsModalProps> = ({
               gap: '0.6rem',
               background: 'rgba(239, 68, 68, 0.12)',
               border: '1px solid rgba(239, 68, 68, 0.4)',
-              color: '#f87171',
+              color: 'var(--danger-text)',
               borderRadius: 'var(--radius-md)',
               padding: '0.85rem 1rem',
               fontSize: '0.85rem',

@@ -534,7 +534,7 @@ export const BookingWizardView: FC<BookingWizardViewProps> = ({
                 gap: '0.6rem',
                 background: 'rgba(239, 68, 68, 0.12)',
                 border: '1px solid rgba(239, 68, 68, 0.4)',
-                color: '#f87171',
+                color: 'var(--danger-text)',
                 borderRadius: 'var(--radius-md)',
                 padding: '0.85rem 1rem',
                 fontSize: '0.88rem',
@@ -909,7 +909,10 @@ export const BookingWizardView: FC<BookingWizardViewProps> = ({
                           className="utility-pill-btn"
                           onClick={() => handleCancelBooking(booking.id)}
                           disabled={isCancelling}
-                          style={{ borderColor: 'rgba(239, 68, 68, 0.45)', color: '#f87171' }}
+                          style={{
+                            borderColor: 'rgba(239, 68, 68, 0.45)',
+                            color: 'var(--danger-text)',
+                          }}
                           data-testid={`cancel-booking-btn-${booking.id}`}
                         >
                           <RotateCcw size={14} className={isCancelling ? 'spin-anim' : ''} />

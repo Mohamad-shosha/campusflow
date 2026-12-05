@@ -55,6 +55,29 @@ describe('useDialog', () => {
     expect(outer).not.toHaveBeenCalled();
   });
 
+  it('makes the rest of the page inert while open, and restores it on close', () => {
+    render(
+      <>
+        <main data-testid="page">
+          <Opener />
+        </main>
+        <footer data-testid="footer">footer</footer>
+      </>
+    );
+    fireEvent.click(screen.getByText('open'));
+    const dialog = screen.getByTestId('d');
+    expect(screen.getByTestId('footer').inert).toBe(true);
+    expect(screen.getByText('open').inert).toBe(true); // the opener's sibling inside <main>
+    expect(dialog.inert).toBeFalsy();
+    expect(screen.getByTestId('page').inert).toBeFalsy(); // an ancestor of the dialog
+
+    act(() => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    expect(screen.getByTestId('footer').inert).toBe(false);
+    expect(screen.getByText('open').inert).toBe(false);
+  });
+
   it('moves focus into the dialog and gives it back to the opener on close', () => {
     render(<Opener />);
     const opener = screen.getByText('open');

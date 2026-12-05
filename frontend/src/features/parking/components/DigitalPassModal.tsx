@@ -212,7 +212,7 @@ export const DigitalPassModal: FC<DigitalPassModalProps> = ({
                   width: '100%',
                   justifyContent: 'center',
                   borderColor: 'rgba(239, 68, 68, 0.5)',
-                  color: '#f87171',
+                  color: 'var(--danger-text)',
                 }}
                 onClick={handleCancelClick}
                 disabled={isCancelling}

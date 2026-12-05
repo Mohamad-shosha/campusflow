@@ -20,6 +20,37 @@ function register(entry: OpenDialog) {
   else openDialogs.splice(firstNested, 0, entry);
 }
 
+/**
+ * Makes everything outside `root` inert (unreachable by screen readers, keyboard and pointer), as
+ * a modal requires: every sibling of root and of each of its ancestors up to <body>. Returns the
+ * undo. Elements that were already inert (e.g. by a dialog underneath) are left as they were.
+ */
+function makeOthersInert(root: HTMLElement): () => void {
+  const changed: HTMLElement[] = [];
+  // A dialog opened from another one but rendered outside it would sit inside a subtree the first
+  // dialog made inert: lift that for this dialog's own ancestors while it is open.
+  const lifted: HTMLElement[] = [];
+  for (let el = root.parentElement; el && el !== document.body; el = el.parentElement) {
+    if (el.inert) {
+      el.inert = false;
+      lifted.push(el);
+    }
+  }
+  for (let node: HTMLElement = root; node.parentElement; node = node.parentElement) {
+    for (const sibling of Array.from(node.parentElement.children)) {
+      if (sibling === node || !(sibling instanceof HTMLElement) || sibling.inert) continue;
+      if (sibling.tagName === 'SCRIPT' || sibling.tagName === 'STYLE') continue;
+      sibling.inert = true;
+      changed.push(sibling);
+    }
+    if (node.parentElement === document.body) break;
+  }
+  return () => {
+    changed.forEach(el => (el.inert = false));
+    lifted.forEach(el => (el.inert = true));
+  };
+}
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -28,6 +59,7 @@ const FOCUSABLE =
  * - Escape closes the topmost open dialog only (a dialog opened from another closes first);
  * - focus moves into the dialog when it opens, Tab/Shift+Tab stay inside it, and focus returns
  *   to the control that opened it when it closes;
+ * - the rest of the page is inert while it is open;
  * - the returned props mark the element as a modal dialog named `label` (screen readers announce
  *   it on open). Spread them on the overlay element.
  *
@@ -47,6 +79,7 @@ export function useDialog(label: string, onClose: () => void, open: boolean) {
     const root = ref.current;
     register({ id, root });
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const restoreOthers = root ? makeOthersInert(root) : () => {};
     // Keep focus a child already took (autoFocus); otherwise focus the dialog itself.
     if (root && !root.contains(document.activeElement)) root.focus({ preventScroll: true });
 
@@ -84,6 +117,8 @@ export function useDialog(label: string, onClose: () => void, open: boolean) {
         openDialogs.findIndex(d => d.id === id),
         1
       );
+      // The page must be interactive again before focus can return to the opener.
+      restoreOthers();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [open]);

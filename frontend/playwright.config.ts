@@ -18,8 +18,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : 4,
+  // On CI, 'github' turns every failure into an annotation (test name + error) shown on the run
+  // and the pull request, so failures are visible without downloading logs or the report.
   reporter: process.env.CI
-    ? [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]]
+    ? [['list'], ['github'], ['html', { open: 'never', outputFolder: 'e2e-report' }]]
     : [['list']],
   use: {
     baseURL,

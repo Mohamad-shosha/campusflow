@@ -163,7 +163,8 @@ h5 {
 }
 
 .btn-danger {
-  background: var(--status-occupied);
+  /* Fixed deep red: white on --status-occupied (#f43f5e) is only 3.7:1; this is 4.7:1. */
+  background: #e11d48;
   color: #fff;
 }
 .btn-danger:hover:not(:disabled) {

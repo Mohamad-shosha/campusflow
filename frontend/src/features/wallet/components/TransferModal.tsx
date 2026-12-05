@@ -118,7 +118,7 @@ export const TransferModal: FC<TransferModalProps> = ({
               borderRadius: '8px',
               background: 'rgba(239, 68, 68, 0.15)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#f87171',
+              color: 'var(--danger-text)',
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',

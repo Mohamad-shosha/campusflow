@@ -659,7 +659,10 @@ export const ProfileModal: FC<ProfileModalProps> = ({
                         className="utility-pill-btn"
                         disabled={busyVehicleId === v.id}
                         onClick={() => handleDeleteVehicle(v.id)}
-                        style={{ color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.35)' }}
+                        style={{
+                          color: 'var(--danger-text)',
+                          borderColor: 'rgba(239, 68, 68, 0.35)',
+                        }}
                         data-testid={`delete-vehicle-${v.id}`}
                       >
                         <Trash2 size={13} />
