@@ -83,6 +83,10 @@ export const Header: FC<HeaderProps> = ({
   const { isAr, soundEnabled, toggleSound, toggleLanguage, isLightTheme, toggleTheme } =
     useAppPreferences();
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  // The group a mouse hover opened. Hover opens a dropdown before the click on its button lands,
+  // so that click must keep it open rather than toggle it shut (on a slow device React has
+  // already re-rendered it as open by then). A further click closes it as usual.
+  const hoverOpenedRef = useRef<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
 
@@ -282,8 +286,14 @@ export const Header: FC<HeaderProps> = ({
               <div
                 key={group.id}
                 className={`cf-nav__item ${isOpen ? 'is-open' : ''}`}
-                onMouseEnter={() => setOpenGroup(group.id)}
-                onMouseLeave={() => setOpenGroup(null)}
+                onMouseEnter={() => {
+                  hoverOpenedRef.current = group.id;
+                  setOpenGroup(group.id);
+                }}
+                onMouseLeave={() => {
+                  hoverOpenedRef.current = null;
+                  setOpenGroup(null);
+                }}
               >
                 <button
                   type="button"
@@ -293,7 +303,10 @@ export const Header: FC<HeaderProps> = ({
                   data-nav-group={group.id}
                   onClick={e => {
                     e.stopPropagation();
-                    setOpenGroup(isOpen ? null : group.id);
+                    // detail is 0 for keyboard activation, which always toggles.
+                    const keepOpen = e.detail > 0 && hoverOpenedRef.current === group.id;
+                    hoverOpenedRef.current = null;
+                    setOpenGroup(current => (current === group.id && !keepOpen ? null : group.id));
                   }}
                 >
                   <GroupIcon size={16} />
