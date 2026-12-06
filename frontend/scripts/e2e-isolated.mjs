@@ -44,7 +44,7 @@ function run(cmd, args, options = {}) {
 
 function tearDown() {
   if (keep) {
-    console.log(`\nStack left running on http://localhost:${port} (--keep). Remove it with:`);
+    console.log(`\nStack left running on http://127.0.0.1:${port} (--keep). Remove it with:`);
     console.log(`  docker ${compose.join(' ')} down -v`);
     return;
   }
@@ -67,7 +67,7 @@ if (run('docker', [...compose, 'up', '-d', '--build', '--wait'], { env }) !== 0)
 
 const status = run('npx', ['playwright', 'test', ...playwrightArgs], {
   cwd: path.join(root, 'frontend'),
-  env: { ...env, E2E_BASE_URL: `http://localhost:${port}` },
+  env: { ...env, E2E_BASE_URL: `http://127.0.0.1:${port}` },
 });
 tearDown();
 process.exit(status);

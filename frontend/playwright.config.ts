@@ -10,7 +10,7 @@ import { defineConfig, devices } from '@playwright/test';
  * Without E2E_BASE_URL the default is the isolated stack's port, so a bare `playwright test`
  * cannot write test data into the dev stack on http://localhost.
  */
-const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:8090';
+const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8090';
 
 export default defineConfig({
   testDir: './e2e',
