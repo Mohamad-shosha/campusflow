@@ -152,4 +152,35 @@ describe('OfficeHoursView (P6-05)', () => {
       );
     });
   });
+
+  it('filters faculty by search text and by college', () => {
+    render(
+      <OfficeHoursView
+        facultyList={FACULTY_MEMBERS}
+        isAr={false}
+        isAuthenticated={true}
+        currentUser={{ id: '20210045', name: 'Student' }}
+      />
+    );
+    const total = FACULTY_MEMBERS.length;
+    expect(screen.getByText(`${total} of ${total}`)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('office-hours-search'), { target: { value: 'mezher' } });
+    expect(screen.getByTestId('faculty-card-drMezher')).toBeInTheDocument();
+    expect(screen.queryByTestId('faculty-card-drRaghad')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('office-hours-search'), { target: { value: 'zzz' } });
+    expect(screen.getByTestId('office-hours-no-match')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('office-hours-search'), { target: { value: '' } });
+    const raghadCollege = FACULTY_MEMBERS.find(f => f.id === 'drRaghad')!;
+    const sameCollege = FACULTY_MEMBERS.filter(f => f.college === raghadCollege.college).length;
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: new RegExp(`^${raghadCollege.collegeEn || raghadCollege.college}`),
+      })
+    );
+    expect(screen.getByText(`${sameCollege} of ${total}`)).toBeInTheDocument();
+    expect(screen.getByTestId('faculty-card-drRaghad')).toBeInTheDocument();
+  });
 });

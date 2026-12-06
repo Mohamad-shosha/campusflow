@@ -1,0 +1,296 @@
+/* Faculty office hours (P8-06). Theme tokens only, so light/dark and RTL/LTR follow. */
+
+.oh-view .direct-alert-banner {
+  margin-bottom: 1rem;
+}
+
+.oh-kpi-text {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.oh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 0.9rem;
+}
+
+.oh-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.05rem 1.05rem 0.95rem;
+  border-radius: var(--r-lg, 14px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.2s var(--ease, ease),
+    box-shadow 0.2s var(--ease, ease),
+    transform 0.2s var(--ease, ease);
+}
+
+.oh-card:hover {
+  border-color: var(--fbsu-primary-border);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.oh-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.oh-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+.oh-id {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.oh-badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--fbsu-gold-light);
+  color: var(--gold-text);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.oh-name {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 900;
+  line-height: 1.35;
+  color: var(--text-main);
+}
+
+.oh-rank {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.oh-facts {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  list-style: none;
+  border-radius: var(--r-md, 10px);
+  background: var(--surface-soft);
+}
+
+.oh-fact {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--text-main);
+}
+
+.oh-fact > svg {
+  flex-shrink: 0;
+  color: var(--accent-text);
+}
+
+.oh-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oh-topics li {
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--r-sm, 8px);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.oh-topics li.oh-topics-more {
+  color: var(--accent-text);
+  border-style: dashed;
+}
+
+.oh-slots {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.oh-day {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.oh-day-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+
+.oh-day-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.oh-day-slots .time-slot-btn.oh-slot {
+  min-width: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.oh-day-slots .time-slot-btn.oh-slot:disabled {
+  text-decoration: line-through;
+}
+
+.oh-slot-more {
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--r-sm, 8px);
+  border: 1px dashed var(--border-subtle);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.oh-slot-more:hover {
+  border-color: var(--fbsu-primary-border);
+}
+
+.oh-slot-more:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.oh-slots-empty {
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--r-md, 10px);
+  background: var(--surface-soft);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.oh-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.oh-open {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--success-text);
+}
+
+.oh-open.is-none {
+  color: var(--text-dim);
+}
+
+.oh-foot .open-faculty-booking-btn {
+  flex-shrink: 0;
+  justify-content: center;
+  min-width: 132px;
+}
+
+.oh-card--skeleton {
+  min-height: 320px;
+  background: linear-gradient(
+    100deg,
+    var(--bg-card) 30%,
+    var(--surface-soft-2) 50%,
+    var(--bg-card) 70%
+  );
+  background-size: 200% 100%;
+  animation: oh-shimmer 1.4s linear infinite;
+}
+
+@keyframes oh-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oh-card,
+  .oh-card:hover {
+    transform: none;
+    transition: none;
+  }
+  .oh-card--skeleton {
+    animation: none;
+  }
+}
+
+/* Booking dialog: slots grouped by day in a scrollable panel */
+.oh-modal-days {
+  display: grid;
+  gap: 0.75rem;
+  max-height: min(320px, 42vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: 0.25rem;
+}
+
+.oh-modal-day {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.oh-modal-day .oh-day-label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.15rem 0;
+  background: var(--bg-card-elevated, var(--bg-card));
+}
+
+.time-slot-btn.active {
+  border-color: var(--fbsu-primary);
+  background: var(--fbsu-primary-light);
+  color: var(--text-strong);
+}
+
+@media (max-width: 640px) {
+  .oh-kpi-text {
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+  .oh-foot .open-faculty-booking-btn {
+    min-width: 0;
+  }
+}

@@ -151,6 +151,18 @@ public class FacultyOfficeProfile extends BaseTenantEntity {
         this.supervisedCoursesEn = coursesEn == null ? null : String.join("|", coursesEn);
     }
 
+    /** Replaces the descriptive copy of a profile (rank, college, office, topics); used to correct seed data. */
+    public void describe(String rankAr, String rankEn, String collegeAr, String collegeEn,
+                         String officeAr, String officeEn, List<String> coursesAr, List<String> coursesEn) {
+        this.rankAr = rankAr;
+        this.rankEn = rankEn;
+        this.collegeAr = collegeAr;
+        this.collegeEn = collegeEn;
+        this.officeLocation = officeAr;
+        this.supervisedCourses = String.join("|", coursesAr);
+        setEnglish(officeEn, coursesEn);
+    }
+
     public String getBadgeAr() {
         return badgeAr;
     }

@@ -17,12 +17,17 @@ import sa.edu.fbsu.campus.officehours.domain.OfficeHourSlot;
 import sa.edu.fbsu.campus.officehours.infra.FacultyOfficeProfileRepository;
 import sa.edu.fbsu.campus.officehours.infra.OfficeHourSlotRepository;
 
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -158,31 +163,135 @@ public class OfficeHoursDataSeeder implements CommandLineRunner {
         }
 
         applyEnglishToDemoProfiles();
-        refreshStaleDemoSlots(uniId, baseDay);
+        correctLegacyProfiles(uniId);
+        seedCatalogProfiles(uniId);
+        rollTimetablesForward(uniId, Instant.now());
 
         log.info("--- [OfficeHoursDataSeeder] Initialized faculty office-hour profiles and windows ---");
     }
 
+    /** College names the first demo profiles were seeded with; none of them is one of the four colleges. */
+    private static final java.util.Set<String> STALE_COLLEGES = java.util.Set.of(
+            "كلية الحاسب الآلي", "كلية الحاسب والهندسة");
+
     /**
-     * Demo slots are seeded once with dates relative to the first startup, so after a few days every
-     * slot is in the past and nothing can be booked. Give each demo profile with no upcoming free slot
-     * a fresh set for tomorrow (dev profile only; past slots are kept as history).
+     * The first three demo profiles named colleges that do not exist ("College of Computing"), so the
+     * college filter showed six colleges for four. Correct their copy once: a profile whose college is
+     * already a real one is left alone.
      */
-    private void refreshStaleDemoSlots(UUID uniId, LocalDate day) {
-        Instant now = Instant.now();
-        for (FacultyOfficeProfile profile : profileRepository.findAll()) {
-            if (!uniId.equals(profile.getUniversityId())) {
+    private void correctLegacyProfiles(UUID uniId) {
+        for (FacultyOfficeProfile p : profileRepository.findAllByUniversityIdWithFaculty(uniId)) {
+            OfficeHoursCatalog.Description d = OfficeHoursCatalog.LEGACY_DESCRIPTIONS.get(p.getProfileCode());
+            if (d == null || !STALE_COLLEGES.contains(p.getCollegeAr())) {
                 continue;
             }
-            boolean hasUpcoming = slotRepository.findByProfileIdOrderByStartTimeAsc(profile.getId()).stream()
-                    .anyMatch(sl -> sl.isAvailable() && sl.getStartTime().isAfter(now));
-            if (!hasUpcoming) {
-                seedSlot(uniId, profile, day, 10, 0, 15, "10:00 ص", "10:00 AM", true, null);
-                seedSlot(uniId, profile, day, 10, 30, 15, "10:30 ص", "10:30 AM", true, null);
-                seedSlot(uniId, profile, day, 11, 0, 30, "11:00 ص", "11:00 AM", true, null);
-                log.info("[OfficeHoursDataSeeder] Added upcoming demo slots for profile {}", profile.getProfileCode());
+            p.describe(d.rankAr(), d.rankEn(), d.collegeAr(), d.collegeEn(),
+                    d.officeAr(), d.officeEn(), d.topicsAr(), d.topicsEn());
+            profileRepository.save(p);
+        }
+    }
+
+    /** Faculty profiles added in P8-06 (insert-only: an existing profile is never touched). */
+    private void seedCatalogProfiles(UUID uniId) {
+        for (OfficeHoursCatalog.Profile c : OfficeHoursCatalog.PROFILES) {
+            if (profileRepository.existsByProfileCode(c.code())) {
+                continue;
+            }
+            User faculty = userRepository.findByUniversityNumber(c.universityNumber()).orElse(null);
+            if (faculty == null || !uniId.equals(faculty.getUniversityId())) {
+                continue;
+            }
+            FacultyOfficeProfile profile = new FacultyOfficeProfile(
+                    uniId, c.code(), faculty, c.rankAr(), c.rankEn(), c.collegeAr(), c.collegeEn(),
+                    c.officeAr(), c.badgeAr(), c.badgeEn(), c.avatarColor(), c.daysAr(), c.daysEn(),
+                    "", "", c.topicsAr(), c.order());
+            profile.setEnglish(c.officeEn(), c.topicsEn());
+            profileRepository.save(profile);
+        }
+    }
+
+    /** Working days (Sunday to Thursday) ahead that always carry published office-hour slots. */
+    static final int HORIZON_WORKDAYS = 10;
+    private static final ZoneId CAMPUS_ZONE = ZoneId.of("Asia/Riyadh");
+
+    /**
+     * Lays every profile's weekly timetable over the coming working days, so the schedule rolls
+     * forward on each start like a real semester timetable. Insert-only: a slot is added only where
+     * the faculty member has nothing overlapping, so bookings and faculty-made windows are kept.
+     */
+    void rollTimetablesForward(UUID uniId, Instant now) {
+        Map<String, List<OfficeHoursCatalog.Window>> timetables = new HashMap<>(OfficeHoursCatalog.LEGACY_WINDOWS);
+        OfficeHoursCatalog.PROFILES.forEach(c -> timetables.put(c.code(), c.windows()));
+
+        for (FacultyOfficeProfile profile : profileRepository.findAllByUniversityIdWithFaculty(uniId)) {
+            List<OfficeHoursCatalog.Window> windows = timetables.get(profile.getProfileCode());
+            if (windows == null) {
+                continue;
+            }
+            List<OfficeHourSlot> existing = slotRepository.findByProfileIdOrderByStartTimeAsc(profile.getId());
+            int added = 0;
+            for (PlannedSlot planned : plan(windows, now, HORIZON_WORKDAYS)) {
+                boolean overlaps = existing.stream().anyMatch(s ->
+                        s.getStartTime().isBefore(planned.end()) && planned.start().isBefore(s.getEndTime()));
+                if (overlaps) {
+                    continue;
+                }
+                boolean taken = isPreBooked(profile.getProfileCode(), planned.start());
+                existing.add(slotRepository.save(new OfficeHourSlot(
+                        uniId, profile, planned.start(), planned.end(),
+                        timeLabel(planned.start(), true), timeLabel(planned.start(), false),
+                        planned.minutes(), !taken, taken ? "محجوز" : null)));
+                added++;
+            }
+            if (added > 0) {
+                log.info("[OfficeHoursDataSeeder] Published {} office-hour slots for {}", added, profile.getProfileCode());
             }
         }
+    }
+
+    record PlannedSlot(Instant start, Instant end, int minutes) {
+    }
+
+    /** The slots of the weekly timetable over the next {@code workdays} working days, starting after {@code now}. */
+    static List<PlannedSlot> plan(List<OfficeHoursCatalog.Window> windows, Instant now, int workdays) {
+        List<PlannedSlot> slots = new ArrayList<>();
+        LocalDate day = now.atZone(CAMPUS_ZONE).toLocalDate();
+        int seen = 0;
+        while (seen < workdays) {
+            DayOfWeek dow = day.getDayOfWeek();
+            if (dow != DayOfWeek.FRIDAY && dow != DayOfWeek.SATURDAY) {
+                seen++;
+                for (OfficeHoursCatalog.Window w : windows) {
+                    if (w.day() != dow) {
+                        continue;
+                    }
+                    for (LocalTime t = w.start(); !t.plusMinutes(w.slotMinutes()).isAfter(w.end());
+                         t = t.plusMinutes(w.slotMinutes())) {
+                        Instant start = day.atTime(t).atZone(CAMPUS_ZONE).toInstant();
+                        if (start.isAfter(now)) {
+                            slots.add(new PlannedSlot(start, start.plusSeconds(w.slotMinutes() * 60L), w.slotMinutes()));
+                        }
+                    }
+                }
+            }
+            day = day.plusDays(1);
+        }
+        return slots;
+    }
+
+    /** About one slot in five is already taken by another student, as in a real week (stable per slot). */
+    static boolean isPreBooked(String profileCode, Instant start) {
+        long seed = profileCode.hashCode() * 1_000_003L + start.getEpochSecond();
+        return new java.util.SplittableRandom(seed).nextInt(5) == 0;
+    }
+
+    /** "10:20 ص" / "10:20 AM" in campus time. */
+    static String timeLabel(Instant start, boolean arabic) {
+        LocalTime t = start.atZone(CAMPUS_ZONE).toLocalTime();
+        int hour12 = t.getHour() % 12 == 0 ? 12 : t.getHour() % 12;
+        boolean pm = t.getHour() >= 12;
+        String hm = String.format("%02d:%02d", hour12, t.getMinute());
+        return arabic ? hm + (pm ? " م" : " ص") : hm + (pm ? " PM" : " AM");
     }
 
     private void seedSlot(
