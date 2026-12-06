@@ -1,25 +1,26 @@
 import { FC, useState, useEffect, useMemo } from 'react';
 import {
   Bus,
-  Zap,
   BatteryCharging,
+  Fuel,
   MapPin,
   Clock,
   Users,
   Search,
   RefreshCw,
   QrCode,
-  CheckCircle,
   Wind,
-  Navigation,
   ShieldAlert,
   X,
+  Sparkles,
+  Route as RouteIcon,
 } from 'lucide-react';
 import { transitApi } from '../api/transitApi';
 import type { TransitRoute, ShuttleBus, TransitPass } from '../types/transit';
 import { TransitPassModal } from './TransitPassModal';
 import { soundFX } from '../../../shared/utils/sound';
 import { getApiErrorMessage, isUnauthorizedError } from '../../../shared/http/apiError';
+import './transit.css';
 
 export interface TransitViewProps {
   isAr?: boolean;
@@ -28,6 +29,35 @@ export interface TransitViewProps {
 }
 
 type LoadState = 'loading' | 'ready' | 'error';
+
+const STATUS_LABELS: Record<ShuttleBus['status'], { ar: string; en: string }> = {
+  IN_TRANSIT: { ar: 'في الطريق', en: 'On the way' },
+  BOARDING: { ar: 'يصعد الركاب', en: 'Boarding' },
+  ARRIVING: { ar: 'يصل الآن', en: 'Arriving' },
+  OUT_OF_SERVICE: { ar: 'خارج الخدمة', en: 'Out of service' },
+};
+
+const FALLBACK_COLOR = '#10b981';
+
+/** Text a shuttle can be found by, in both languages (bus, plate, driver, line and stops). */
+const shuttleHaystack = (s: ShuttleBus): string =>
+  [
+    s.busNumber,
+    s.modelName,
+    `${s.plateLettersAr} ${s.plateDigits}`,
+    s.driverNameAr,
+    s.driverNameEn,
+    s.routeCode,
+    s.routeNameAr,
+    s.routeNameEn,
+    s.currentStopNameAr,
+    s.currentStopNameEn,
+    s.nextStopNameAr,
+    s.nextStopNameEn,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
 
 export const TransitView: FC<TransitViewProps> = ({ isAr = true, onRequireAuth }) => {
   const [routes, setRoutes] = useState<TransitRoute[]>([]);
@@ -40,7 +70,6 @@ export const TransitView: FC<TransitViewProps> = ({ isAr = true, onRequireAuth }
   const [activePass, setActivePass] = useState<TransitPass | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isBooking, setIsBooking] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<'shuttles' | 'timeline' | 'all'>('shuttles');
 
   const loadErrorText = isAr
     ? 'تعذر تحميل بيانات النقل من الخادم. حاول مرة أخرى.'
@@ -138,25 +167,33 @@ export const TransitView: FC<TransitViewProps> = ({ isAr = true, onRequireAuth }
   };
 
   // Summary figures derived only from the loaded fleet/route records
+  const inService = shuttles.filter(sh => sh.status !== 'OUT_OF_SERVICE');
   const electricCount = shuttles.filter(sh => sh.isElectric).length;
   const electricPct =
     shuttles.length > 0 ? Math.round((electricCount / shuttles.length) * 100) : null;
-  const totalAvailableSeats = shuttles.reduce((sum, sh) => sum + (sh.availableSeats || 0), 0);
+  const totalAvailableSeats = inService.reduce((sum, sh) => sum + (sh.availableSeats || 0), 0);
   const frequencies = routes.map(r => r.frequencyMinutes).filter(f => Number.isFinite(f) && f > 0);
   const minFrequency = frequencies.length > 0 ? Math.min(...frequencies) : null;
 
-  const filteredShuttles = useMemo(() => {
-    return shuttles.filter(shuttle => {
-      const matchesRoute = selectedRouteId === 'all' || shuttle.routeId === selectedRouteId;
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        shuttle.busNumber.toLowerCase().includes(q) ||
-        shuttle.driverNameAr.toLowerCase().includes(q) ||
-        (shuttle.routeNameAr && shuttle.routeNameAr.toLowerCase().includes(q)) ||
-        (shuttle.nextStopNameAr && shuttle.nextStopNameAr.toLowerCase().includes(q));
-      return matchesRoute && matchesSearch;
+  const busesPerRoute = useMemo(() => {
+    const map = new Map<string, number>();
+    shuttles.forEach(s => {
+      if (s.routeId && s.status !== 'OUT_OF_SERVICE')
+        map.set(s.routeId, (map.get(s.routeId) ?? 0) + 1);
     });
+    return map;
+  }, [shuttles]);
+
+  const filteredShuttles = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return shuttles
+      .filter(s => selectedRouteId === 'all' || s.routeId === selectedRouteId)
+      .filter(s => !q || shuttleHaystack(s).includes(q))
+      .sort(
+        (a, b) =>
+          Number(a.status === 'OUT_OF_SERVICE') - Number(b.status === 'OUT_OF_SERVICE') ||
+          a.nextStopEtaMins - b.nextStopEtaMins
+      );
   }, [shuttles, selectedRouteId, searchQuery]);
 
   const activeRoute = useMemo(() => {
@@ -164,534 +201,440 @@ export const TransitView: FC<TransitViewProps> = ({ isAr = true, onRequireAuth }
     return routes.find(r => r.id === selectedRouteId) || routes[0] || null;
   }, [routes, selectedRouteId]);
 
+  const selectRoute = (id: string) => {
+    soundFX.playClick();
+    setSelectedRouteId(id);
+  };
+
   return (
-    <div className="transit-scope">
-      <div className="w-full space-y-8 animate-fade-in" dir={isAr ? 'rtl' : 'ltr'}>
-        {/* Top Telemetry & Fleet Status Summary */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="rounded-2xl border border-emerald-500/20 bg-[#071513]/90 p-4 shadow-lg shadow-emerald-950/30 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-emerald-400">
-                {isAr ? 'أسطول الحافلات النشط' : 'Active Shuttle Fleet'}
-              </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
-                <Bus className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-white">{shuttles.length}</span>
-              <span className="text-xs text-gray-400">
-                {isAr ? 'حافلات صديقة للبيئة' : 'EV Shuttles'}
-              </span>
-            </div>
-          </div>
+    <div className="tr-view" data-testid="transit-view" dir={isAr ? 'rtl' : 'ltr'}>
+      <div className="section-head">
+        <span className="section-eyebrow">
+          <Bus size={16} color="var(--fbsu-gold)" />
+          <span>{isAr ? 'النقل الجامعي' : 'Campus Shuttles'}</span>
+        </span>
+        <h3 className="section-title">
+          {isAr ? 'حافلات الحرم الجامعي' : 'Shuttles around campus'}
+        </h3>
+        <p className="section-subtitle">
+          {isAr
+            ? 'خطوط ترددية تربط البوابات والمواقف والسكن بالكليات. اختر الخط لترى محطاته ومواقع حافلاته، واحصل على تذكرة صعود برمز QR.'
+            : 'Shuttle lines linking the gates, parking and housing to the colleges. Pick a line to see its stops and buses, and get a QR boarding pass.'}
+        </p>
+      </div>
 
-          <div className="rounded-2xl border border-amber-500/20 bg-[#071513]/90 p-4 shadow-lg shadow-emerald-950/30 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-amber-400">
-                {isAr ? 'المسارات الترددية' : 'Active Lines'}
-              </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
-                <Navigation className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-white">{routes.length}</span>
-              <span className="text-xs text-gray-400">
-                {isAr ? 'خطوط تغطي الحرم' : 'Campus Routes'}
-              </span>
-            </div>
+      {loadState === 'ready' && (
+        <div className="rooms-kpis">
+          <div className="rooms-kpi">
+            <span className="rooms-kpi-value">{inService.length}</span>
+            <span className="rooms-kpi-label">
+              {isAr ? 'أسطول الحافلات النشط' : 'Active Shuttle Fleet'}
+            </span>
           </div>
+          <div className="rooms-kpi">
+            <span className="rooms-kpi-value">{routes.length}</span>
+            <span className="rooms-kpi-label">{isAr ? 'المسارات الترددية' : 'Active Lines'}</span>
+          </div>
+          <div className="rooms-kpi rooms-kpi--ok">
+            <span className="rooms-kpi-value">
+              {electricPct === null ? '—' : `${electricPct}%`}
+            </span>
+            <span className="rooms-kpi-label">
+              {isAr ? 'الحافلات الكهربائية' : 'Electric Fleet'}
+            </span>
+          </div>
+          <div className="rooms-kpi">
+            <span className="rooms-kpi-value">{totalAvailableSeats}</span>
+            <span className="rooms-kpi-label">
+              {isAr ? 'المقاعد الشاغرة' : 'Available Seats'}
+              {minFrequency !== null &&
+                (isAr ? ` · حافلة كل ${minFrequency} د` : ` · every ${minFrequency} min`)}
+            </span>
+          </div>
+        </div>
+      )}
 
-          <div className="rounded-2xl border border-teal-500/20 bg-[#071513]/90 p-4 shadow-lg shadow-emerald-950/30 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-teal-400">
-                {isAr ? 'الحافلات الكهربائية' : 'Electric Fleet'}
+      {loadState === 'loading' && (
+        <div className="tr-grid" role="status" data-testid="transit-loading">
+          <span className="sr-only">
+            {isAr ? 'جاري تحميل بيانات النقل...' : 'Loading transit data...'}
+          </span>
+          {[0, 1, 2].map(i => (
+            <div key={i} className="tr-bus tr-bus--skeleton" aria-hidden="true" />
+          ))}
+        </div>
+      )}
+
+      {loadState === 'error' && (
+        <div className="campus-data-state is-error" role="alert" data-testid="transit-load-error">
+          <span>{loadErrorText}</span>
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+          >
+            <RefreshCw size={14} />
+            <span>{isAr ? 'إعادة المحاولة' : 'Retry'}</span>
+          </button>
+        </div>
+      )}
+
+      {bookingError && (
+        <div className="tr-alert" role="alert" data-testid="transit-booking-error">
+          <span>{bookingError}</span>
+          <button
+            type="button"
+            className="rooms-search-clear"
+            onClick={() => setBookingError(null)}
+            aria-label={isAr ? 'إغلاق' : 'Dismiss'}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* Lines: each one is also the filter */}
+      {routes.length > 0 && (
+        <section className="tr-lines" aria-label={isAr ? 'خطوط النقل' : 'Shuttle lines'}>
+          <button
+            type="button"
+            className={`tr-line ${selectedRouteId === 'all' ? 'active' : ''}`}
+            aria-pressed={selectedRouteId === 'all'}
+            onClick={() => selectRoute('all')}
+          >
+            <span className="tr-line-name">
+              <Sparkles size={14} aria-hidden="true" />
+              {isAr ? 'جميع الخطوط' : 'All lines'}
+            </span>
+            <span className="tr-line-meta">
+              {isAr
+                ? `${inService.length} حافلة في الخدمة`
+                : `${inService.length} buses in service`}
+            </span>
+          </button>
+          {routes.map(route => (
+            <button
+              key={route.id}
+              type="button"
+              className={`tr-line ${selectedRouteId === route.id ? 'active' : ''}`}
+              aria-pressed={selectedRouteId === route.id}
+              style={{ ['--tr-route' as string]: route.colorHex || FALLBACK_COLOR }}
+              onClick={() => selectRoute(route.id)}
+            >
+              <span className="tr-line-name">
+                <span className="tr-line-dot" aria-hidden="true" />
+                {isAr ? route.nameAr : route.nameEn}
               </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/10 text-teal-400">
-                <Zap className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-emerald-400">
-                {electricPct === null ? '—' : `${electricPct}%`}
-              </span>
-              <span className="text-xs text-gray-400">
+              <span className="tr-line-meta">
                 {isAr
-                  ? `${electricCount} من ${shuttles.length} حافلة`
-                  : `${electricCount} of ${shuttles.length} shuttles`}
+                  ? `كل ${route.frequencyMinutes} د · ${route.stops.length} محطات · ${busesPerRoute.get(route.id) ?? 0} حافلة`
+                  : `Every ${route.frequencyMinutes} min · ${route.stops.length} stops · ${busesPerRoute.get(route.id) ?? 0} bus${(busesPerRoute.get(route.id) ?? 0) === 1 ? '' : 'es'}`}
               </span>
-            </div>
-          </div>
+            </button>
+          ))}
+        </section>
+      )}
 
-          <div className="rounded-2xl border border-emerald-500/20 bg-[#071513]/90 p-4 shadow-lg shadow-emerald-950/30 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-emerald-400">
-                {isAr ? 'المقاعد الشاغرة' : 'Available Seats'}
-              </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
-                <Clock className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-white">{totalAvailableSeats}</span>
-              {minFrequency !== null && (
-                <span className="text-xs text-emerald-400">
-                  {isAr ? `أقصر تردد ${minFrequency} د` : `Fastest every ${minFrequency} min`}
+      <div className="rooms-toolbar">
+        <div className="rooms-toolbar-row">
+          <div className="rooms-search">
+            <Search size={16} className="rooms-search-icon" />
+            <input
+              type="search"
+              value={searchQuery}
+              data-testid="transit-search"
+              onChange={e => setSearchQuery(e.target.value)}
+              aria-label={isAr ? 'بحث في الحافلات' : 'Search shuttles'}
+              placeholder={
+                isAr
+                  ? 'ابحث برقم الحافلة أو المحطة أو السائق...'
+                  : 'Search by bus, stop or driver...'
+              }
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="rooms-search-clear"
+                aria-label={isAr ? 'مسح البحث' : 'Clear search'}
+                onClick={() => setSearchQuery('')}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <div className="rooms-toolbar-meta">
+            <span>
+              {isAr
+                ? `${filteredShuttles.length} من ${shuttles.length}`
+                : `${filteredShuttles.length} of ${shuttles.length}`}
+            </span>
+            <button
+              type="button"
+              className="btn-outline tr-refresh"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              title={isAr ? 'تحديث' : 'Refresh'}
+              aria-label={isAr ? 'تحديث بيانات النقل' : 'Refresh transit data'}
+            >
+              <RefreshCw size={14} className={isRefreshing ? 'tr-spin' : ''} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="tr-layout">
+        {/* Fleet */}
+        <section className="tr-fleet" aria-label={isAr ? 'الحافلات' : 'Shuttles'}>
+          {loadState === 'ready' && filteredShuttles.length === 0 ? (
+            <div className="campus-data-state tr-empty">
+              <ShieldAlert size={22} />
+              <strong>
+                {shuttles.length === 0
+                  ? isAr
+                    ? 'لا توجد حافلات مسجلة في الخدمة حالياً'
+                    : 'No shuttles are registered in service'
+                  : isAr
+                    ? 'لا توجد حافلات مطابقة للبحث'
+                    : 'No matching shuttles'}
+              </strong>
+              {shuttles.length > 0 && (
+                <span>
+                  {isAr
+                    ? 'جرّب اختيار خط آخر أو تعديل نص البحث.'
+                    : 'Try selecting a different route or clearing your search.'}
                 </span>
               )}
             </div>
-          </div>
-        </div>
-
-        {loadState === 'loading' && (
-          <div
-            role="status"
-            data-testid="transit-loading"
-            className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center text-sm text-gray-400"
-          >
-            {isAr ? 'جاري تحميل بيانات النقل...' : 'Loading transit data...'}
-          </div>
-        )}
-
-        {loadState === 'error' && (
-          <div
-            role="alert"
-            data-testid="transit-load-error"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4"
-          >
-            <span className="text-sm font-semibold text-amber-300">{loadErrorText}</span>
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-white hover:bg-white/10 disabled:opacity-50"
-            >
-              {isAr ? 'إعادة المحاولة' : 'Retry'}
-            </button>
-          </div>
-        )}
-
-        {bookingError && (
-          <div
-            role="alert"
-            data-testid="transit-booking-error"
-            className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4"
-          >
-            <span className="text-sm font-semibold text-amber-300">{bookingError}</span>
-            <button
-              type="button"
-              onClick={() => setBookingError(null)}
-              aria-label={isAr ? 'إغلاق' : 'Dismiss'}
-              className="rounded-lg px-2 py-1 text-gray-400 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        {/* Filter Tabs & Search Controls */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between rounded-2xl border border-emerald-500/20 bg-[#071513]/80 p-4 backdrop-blur-sm">
-          {/* Route Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => {
-                setSelectedRouteId('all');
-                soundFX.playClick();
-              }}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-                selectedRouteId === 'all'
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-950/50'
-                  : 'bg-white/5 text-gray-300 hover:bg-white/10'
-              }`}
-            >
-              <Bus className="h-3.5 w-3.5" />
-              <span>{isAr ? 'جميع الخطوط والمسارات' : 'All Routes'}</span>
-            </button>
-
-            {routes.map(route => {
-              const isSelected = selectedRouteId === route.id;
-              return (
-                <button
-                  key={route.id}
-                  onClick={() => {
-                    setSelectedRouteId(route.id);
-                    soundFX.playClick();
-                  }}
-                  className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all border ${
-                    isSelected
-                      ? 'border-emerald-500/60 bg-emerald-950/60 text-white shadow-sm'
-                      : 'border-transparent bg-white/5 text-gray-300 hover:bg-white/10'
-                  }`}
-                >
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: route.colorHex }}
-                  />
-                  <span>{isAr ? route.nameAr : route.nameEn}</span>
-                  <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] text-gray-400">
-                    {route.frequencyMinutes} {isAr ? 'د' : 'm'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Search & Refresh Actions */}
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1 md:w-64">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder={isAr ? 'ابحث برقم الحافلة أو المحطة...' : 'Search bus or stop...'}
-                className="w-full rounded-xl border border-white/10 bg-[#0a1f1b] py-2 pr-9 pl-3 text-xs text-white placeholder-gray-500 focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-
-            <button
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-300 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
-              title={isAr ? 'تحديث لحظي' : 'Refresh'}
-              aria-label="Refresh transit data"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`}
-              />
-            </button>
-          </div>
-        </div>
-
-        {/* View Switcher: Live Fleet vs Route Timeline (Anti-Scroll Executive Tabs) */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-4">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('shuttles');
-              soundFX.playClick();
-            }}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-              activeTab === 'shuttles'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-950/50'
-                : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            <Bus className="h-4 w-4" />
-            <span>
-              {isAr
-                ? `أسطول الحافلات المباشر (${filteredShuttles.length})`
-                : `Live Fleet (${filteredShuttles.length})`}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('timeline');
-              soundFX.playClick();
-            }}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-              activeTab === 'timeline'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-950/50'
-                : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            <MapPin className="h-4 w-4" />
-            <span>
-              {isAr
-                ? `محطات المسار والمخطط الترددي (${activeRoute?.stops.length || 0})`
-                : `Route Stops & Stations (${activeRoute?.stops.length || 0})`}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('all');
-              soundFX.playClick();
-            }}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-              activeTab === 'all'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-950/50'
-                : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            <span>{isAr ? 'عرض متكامل (الكل)' : 'Full Overview'}</span>
-          </button>
-        </div>
-
-        {/* Live Shuttle Fleet Cards */}
-        {(activeTab === 'shuttles' || activeTab === 'all') && (
-          <div>
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Zap className="h-5 w-5 text-amber-400" />
-                  {isAr ? 'حافلات النقل الترددي في الخدمة' : 'Campus Shuttles in Service'}
-                </h2>
-                <p className="text-xs text-gray-400">
-                  {isAr
-                    ? 'آخر حالة مسجلة لكل حافلة: المحطة التالية، البطارية، والمقاعد الشاغرة'
-                    : 'Latest recorded status per shuttle: next stop, battery and free seats'}
-                </p>
-              </div>
-              <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400 border border-emerald-500/20">
-                {filteredShuttles.length} {isAr ? 'حافلات' : 'Shuttles'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          ) : (
+            <div className="tr-grid">
               {filteredShuttles.map(shuttle => {
-                const occupancyPct = Math.round(
-                  (shuttle.occupiedSeats / shuttle.totalCapacity) * 100
-                );
+                const color = shuttle.routeColor || FALLBACK_COLOR;
+                const out = shuttle.status === 'OUT_OF_SERVICE';
+                const full = shuttle.availableSeats === 0;
+                const occupancyPct =
+                  shuttle.totalCapacity > 0
+                    ? Math.min(
+                        100,
+                        Math.round((shuttle.occupiedSeats / shuttle.totalCapacity) * 100)
+                      )
+                    : 0;
+                const level = occupancyPct > 80 ? 'is-high' : occupancyPct > 50 ? 'is-mid' : '';
+                const status = STATUS_LABELS[shuttle.status] ?? STATUS_LABELS.IN_TRANSIT;
 
                 return (
-                  <div
+                  <article
                     key={shuttle.id}
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-emerald-500/20 bg-gradient-to-b from-[#0a201b] to-[#071513] p-6 shadow-xl transition-all duration-300 hover:border-emerald-500/50 hover:shadow-2xl hover:shadow-emerald-950/40"
+                    className={`tr-bus ${out ? 'is-out' : ''}`}
+                    style={{ ['--tr-route' as string]: color }}
+                    data-testid={`transit-bus-${shuttle.busNumber}`}
                   >
-                    {/* Glow accent */}
-                    <div
-                      className="absolute -top-12 -right-12 h-24 w-24 rounded-full blur-2xl opacity-20 pointer-events-none"
-                      style={{ backgroundColor: shuttle.routeColor || '#10B981' }}
-                    />
-
-                    <div className="space-y-4">
-                      {/* Top Badges */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-xs font-mono font-bold text-amber-300">
-                            {shuttle.plateLettersAr} {shuttle.plateDigits}
-                          </span>
-                          <span
-                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                            style={{
-                              backgroundColor: `${shuttle.routeColor || '#10B981'}20`,
-                              color: 'var(--text-main)',
-                              borderColor: `${shuttle.routeColor || '#10B981'}40`,
-                              borderWidth: 1,
-                            }}
-                          >
-                            <span
-                              className="h-1.5 w-1.5 rounded-full"
-                              style={{ backgroundColor: shuttle.routeColor || '#10B981' }}
-                            />
-                            {isAr ? shuttle.routeNameAr : shuttle.routeNameEn}
-                          </span>
-                        </div>
-
-                        {/* Battery Indicator */}
-                        <div className="flex items-center gap-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-xs text-emerald-400">
-                          <BatteryCharging className="h-3.5 w-3.5" />
-                          <span className="font-mono font-semibold">
-                            {shuttle.batteryPercentage}%
-                          </span>
-                        </div>
+                    <header className="tr-bus-head">
+                      <span className="tr-bus-icon" aria-hidden="true">
+                        <Bus size={18} />
+                      </span>
+                      <div className="tr-bus-id">
+                        <h4>{shuttle.busNumber}</h4>
+                        <span>{shuttle.modelName}</span>
                       </div>
+                      <span className={`tr-status tr-status--${shuttle.status.toLowerCase()}`}>
+                        {isAr ? status.ar : status.en}
+                      </span>
+                    </header>
 
-                      {/* Shuttle Bus Identity */}
-                      <div>
-                        <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition-colors">
-                          {shuttle.busNumber} • {shuttle.modelName}
-                        </h3>
-                        <p className="text-xs text-gray-400 mt-0.5">
-                          {isAr ? 'الكابتن:' : 'Driver:'}{' '}
-                          <span className="text-gray-300">
-                            {isAr ? shuttle.driverNameAr : shuttle.driverNameEn}
-                          </span>
-                        </p>
-                      </div>
+                    <span className="tr-route-chip">
+                      <span className="tr-line-dot" aria-hidden="true" />
+                      {isAr ? shuttle.routeNameAr : shuttle.routeNameEn}
+                    </span>
 
-                      {/* Next Stop & ETA Banner */}
-                      <div className="rounded-2xl border border-white/5 bg-white/[0.03] p-3 space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-gray-400 flex items-center gap-1.5">
-                            <MapPin className="h-3.5 w-3.5 text-amber-400" />
-                            {isAr ? 'المحطة القادمة:' : 'Next Stop:'}
-                          </span>
-                          <span className="font-bold text-white">
-                            {isAr ? shuttle.nextStopNameAr : shuttle.nextStopNameEn}
-                          </span>
+                    {!out && (
+                      <div className="tr-next">
+                        <div className="tr-next-stop">
+                          <MapPin size={14} aria-hidden="true" />
+                          <div>
+                            <span className="tr-dim">{isAr ? 'المحطة القادمة' : 'Next stop'}</span>
+                            <strong>
+                              {isAr ? shuttle.nextStopNameAr : shuttle.nextStopNameEn}
+                            </strong>
+                          </div>
                         </div>
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-gray-400 flex items-center gap-1.5">
-                            <Clock className="h-3.5 w-3.5 text-emerald-400" />
-                            {isAr ? 'زمن الوصول المتوقع:' : 'ETA:'}
-                          </span>
-                          <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-300">
+                        <div className="tr-eta">
+                          <Clock size={13} aria-hidden="true" />
+                          <strong>
                             {shuttle.nextStopEtaMins === 0
                               ? isAr
-                                ? 'وصلت الآن'
-                                : 'Arrived'
-                              : `${shuttle.nextStopEtaMins} ${isAr ? 'دقيقة' : 'mins'}`}
-                          </span>
+                                ? 'وصلت'
+                                : 'Here'
+                              : isAr
+                                ? `${shuttle.nextStopEtaMins} د`
+                                : `${shuttle.nextStopEtaMins} min`}
+                          </strong>
                         </div>
                       </div>
+                    )}
 
-                      {/* Occupancy Progress Bar */}
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-gray-400 flex items-center gap-1">
-                            <Users className="h-3.5 w-3.5" />
-                            {isAr ? 'إشغال المقاعد:' : 'Seat Occupancy:'}
-                          </span>
-                          <span className="font-bold text-white font-mono">
-                            {shuttle.occupiedSeats} / {shuttle.totalCapacity} (
-                            {shuttle.availableSeats} {isAr ? 'شاغر' : 'free'})
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              occupancyPct > 80
-                                ? 'bg-rose-500'
-                                : occupancyPct > 50
-                                  ? 'bg-amber-400'
-                                  : 'bg-emerald-500'
-                            }`}
-                            style={{ width: `${occupancyPct}%` }}
-                          />
-                        </div>
+                    <div className="tr-capacity">
+                      <div className="tr-capacity-row">
+                        <span>
+                          <Users size={13} aria-hidden="true" />
+                          {isAr
+                            ? `${shuttle.occupiedSeats} من ${shuttle.totalCapacity} راكب`
+                            : `${shuttle.occupiedSeats} of ${shuttle.totalCapacity} riders`}
+                        </span>
+                        <span className={`tr-free ${full ? 'is-full' : ''}`}>
+                          {isAr
+                            ? `${shuttle.availableSeats} شاغر`
+                            : `${shuttle.availableSeats} free`}
+                        </span>
+                      </div>
+                      <div
+                        className="tr-capacity-track"
+                        role="meter"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={occupancyPct}
+                        aria-label={isAr ? 'نسبة الإشغال' : 'Occupancy'}
+                      >
+                        <span className={level} style={{ width: `${occupancyPct}%` }} />
                       </div>
                     </div>
 
-                    {/* Instant Boarding Pass Button */}
-                    <div className="mt-5 pt-4 border-t border-white/10">
-                      <button
-                        onClick={() => handleBookQuickPass(shuttle)}
-                        disabled={isBooking || shuttle.availableSeats === 0}
-                        data-testid={`book-transit-pass-btn-${shuttle.id}`}
-                        className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 py-2.5 text-xs font-bold text-gray-950 shadow-md shadow-amber-950/40 transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <QrCode className="h-4 w-4" />
-                        <span>
-                          {shuttle.availableSeats === 0
+                    <div className="tr-meta">
+                      <span className="tr-plate" title={isAr ? 'رقم اللوحة' : 'Plate'}>
+                        <span>{shuttle.plateLettersAr}</span>
+                        <span>{shuttle.plateDigits}</span>
+                      </span>
+                      <span className="tr-driver">
+                        {isAr ? 'السائق: ' : 'Driver: '}
+                        {isAr ? shuttle.driverNameAr : shuttle.driverNameEn}
+                      </span>
+                      {shuttle.isElectric ? (
+                        <span
+                          className={`tr-energy ${shuttle.batteryPercentage < 30 ? 'is-low' : ''}`}
+                        >
+                          <BatteryCharging size={13} aria-hidden="true" />
+                          {shuttle.batteryPercentage}%
+                        </span>
+                      ) : (
+                        <span className="tr-energy is-fuel">
+                          <Fuel size={13} aria-hidden="true" />
+                          {isAr ? 'ديزل' : 'Diesel'}
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-gold tr-pass-btn"
+                      onClick={() => handleBookQuickPass(shuttle)}
+                      disabled={isBooking || full || out}
+                      data-testid={`book-transit-pass-btn-${shuttle.id}`}
+                    >
+                      <QrCode size={15} />
+                      <span>
+                        {out
+                          ? isAr
+                            ? 'الحافلة خارج الخدمة'
+                            : 'Out of service'
+                          : full
                             ? isAr
                               ? 'المقاعد مكتملة حالياً'
                               : 'Bus Full'
                             : isAr
                               ? 'إصدار تذكرة صعود ذكية (QR)'
                               : 'Issue Instant Boarding Pass'}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
+                      </span>
+                    </button>
+                  </article>
                 );
               })}
             </div>
+          )}
+        </section>
 
-            {loadState === 'ready' && filteredShuttles.length === 0 && (
-              <div className="rounded-3xl border border-dashed border-white/10 bg-[#071513]/50 p-12 text-center">
-                <ShieldAlert className="mx-auto h-12 w-12 text-gray-500" />
-                <h3 className="mt-3 text-base font-bold text-white">
-                  {shuttles.length === 0
-                    ? isAr
-                      ? 'لا توجد حافلات مسجلة في الخدمة حالياً'
-                      : 'No shuttles are registered in service'
-                    : isAr
-                      ? 'لا توجد حافلات مطابقة للبحث'
-                      : 'No matching shuttles'}
-                </h3>
-                {shuttles.length > 0 && (
-                  <p className="mt-1 text-xs text-gray-400">
-                    {isAr
-                      ? 'جرّب اختيار خط آخر أو تعديل نص البحث.'
-                      : 'Try selecting a different route or clearing your search.'}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Selected Route Stops Progression Timeline */}
-        {(activeTab === 'timeline' || activeTab === 'all') && activeRoute && (
-          <div className="rounded-3xl border border-emerald-500/20 bg-gradient-to-b from-[#0a201b] to-[#071513] p-6 shadow-xl space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        {/* Stops of the selected line */}
+        {activeRoute && (
+          <aside
+            className="tr-stops"
+            style={{ ['--tr-route' as string]: activeRoute.colorHex || FALLBACK_COLOR }}
+            aria-label={isAr ? 'محطات الخط' : 'Line stops'}
+          >
+            <header className="tr-stops-head">
+              <span className="tr-stops-icon" aria-hidden="true">
+                <RouteIcon size={16} />
+              </span>
               <div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-3 w-3 rounded-full"
-                    style={{ backgroundColor: activeRoute.colorHex }}
-                  />
-                  <h3 className="text-base font-bold text-white">
-                    {isAr ? activeRoute.nameAr : activeRoute.nameEn}
-                  </h3>
-                  <span className="rounded-lg bg-white/10 px-2 py-0.5 text-xs font-mono text-amber-300">
-                    {activeRoute.routeCode}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-400 mt-1">
-                  {isAr ? 'ساعات العمل:' : 'Hours:'}{' '}
-                  {isAr ? activeRoute.operatingHoursAr : activeRoute.operatingHoursEn} •{' '}
-                  {isAr ? 'معدل التردد:' : 'Frequency:'} {activeRoute.frequencyMinutes}{' '}
-                  {isAr ? 'دقيقة' : 'min'}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-400">
-                  <CheckCircle className="h-3.5 w-3.5" />
-                  {isAr ? 'محطات مكيفة ومزودة بمظلات شمسية' : 'Climate-controlled stops'}
+                <h4>{isAr ? activeRoute.nameAr : activeRoute.nameEn}</h4>
+                <span>
+                  {isAr ? activeRoute.operatingHoursAr : activeRoute.operatingHoursEn}
+                  {' · '}
+                  {isAr
+                    ? `حافلة كل ${activeRoute.frequencyMinutes} دقيقة`
+                    : `every ${activeRoute.frequencyMinutes} min`}
                 </span>
               </div>
-            </div>
-
-            {/* Stops Horizontal / Vertical Timeline */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {activeRoute.stops.map((stop, index) => (
-                <div
-                  key={stop.id}
-                  className="relative flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.02] p-4 transition hover:border-emerald-500/40 hover:bg-white/[0.04]"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400 border border-emerald-500/40">
-                        {index + 1}
+            </header>
+            <ol className="tr-timeline">
+              {activeRoute.stops.map(stop => {
+                const here = shuttles.filter(
+                  s =>
+                    s.routeId === activeRoute.id &&
+                    s.status !== 'OUT_OF_SERVICE' &&
+                    s.nextStopId === stop.id
+                );
+                return (
+                  <li key={stop.id} className="tr-stop">
+                    <span className="tr-stop-dot" aria-hidden="true" />
+                    <div className="tr-stop-body">
+                      <div className="tr-stop-title">
+                        <strong>{isAr ? stop.nameAr : stop.nameEn}</strong>
+                        <span className="tr-dim">
+                          {stop.etaMinutesFromStart === 0
+                            ? isAr
+                              ? 'نقطة الانطلاق'
+                              : 'Start'
+                            : `+${stop.etaMinutesFromStart} ${isAr ? 'د' : 'min'}`}
+                        </span>
+                      </div>
+                      <span className="tr-stop-desc">
+                        {isAr ? stop.locationDescAr : stop.locationDescEn}
                       </span>
-                      <span className="font-mono text-[10px] text-gray-400">{stop.stopCode}</span>
+                      <div className="tr-stop-tags">
+                        {stop.hasAc && (
+                          <span>
+                            <Wind size={12} aria-hidden="true" />
+                            {isAr ? 'مظلة مكيفة' : 'AC shelter'}
+                          </span>
+                        )}
+                        {here.map(s => (
+                          <span key={s.id} className="tr-stop-bus">
+                            <Bus size={12} aria-hidden="true" />
+                            {s.busNumber} ·{' '}
+                            {s.nextStopEtaMins === 0
+                              ? isAr
+                                ? 'وصلت'
+                                : 'here'
+                              : isAr
+                                ? `${s.nextStopEtaMins} د`
+                                : `${s.nextStopEtaMins} min`}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <h4 className="text-sm font-bold text-white">
-                      {isAr ? stop.nameAr : stop.nameEn}
-                    </h4>
-                    <p className="text-xs text-gray-400 mt-1">
-                      {isAr ? stop.locationDescAr : stop.locationDescEn}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px]">
-                    <span className="text-emerald-400 font-medium">
-                      +{stop.etaMinutesFromStart} {isAr ? 'دقيقة من الانطلاق' : 'min from start'}
-                    </span>
-                    <div className="flex items-center gap-1.5 text-gray-400">
-                      {stop.hasAc && (
-                        <span title={isAr ? 'محطة مكيفة' : 'AC Enabled'} className="text-cyan-400">
-                          <Wind className="h-3.5 w-3.5" />
-                        </span>
-                      )}
-                      {stop.hasShelter && (
-                        <span title={isAr ? 'مظلة شمسية' : 'Sheltered'} className="text-amber-400">
-                          <MapPin className="h-3.5 w-3.5" />
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </aside>
         )}
-
-        {/* Transit Boarding Pass Modal */}
-        <TransitPassModal
-          isOpen={isModalOpen}
-          pass={activePass}
-          isAr={isAr}
-          onClose={() => setIsModalOpen(false)}
-        />
       </div>
+
+      <TransitPassModal
+        isOpen={isModalOpen}
+        pass={activePass}
+        isAr={isAr}
+        onClose={() => setIsModalOpen(false)}
+      />
     </div>
   );
 };

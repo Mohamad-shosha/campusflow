@@ -100,7 +100,8 @@ describe('TransitView Component', () => {
   it('renders telemetry badges and active fleet cards', async () => {
     render(<TransitView isAr={true} />);
 
-    expect(screen.getByText(/أسطول الحافلات النشط/i)).toBeInTheDocument();
+    // Fleet figures appear once the data has loaded (never zeros while loading).
+    expect(await screen.findByText(/أسطول الحافلات النشط/i)).toBeInTheDocument();
     expect(screen.getByText(/الحافلات الكهربائية/i)).toBeInTheDocument();
 
     await waitFor(() => {
@@ -120,6 +121,19 @@ describe('TransitView Component', () => {
     fireEvent.change(searchInput, { target: { value: 'غير موجود' } });
 
     expect(screen.getByText(/لا توجد حافلات مطابقة للبحث/i)).toBeInTheDocument();
+  });
+
+  it('finds shuttles by English stop, driver and line names too', async () => {
+    render(<TransitView isAr={false} />);
+    await waitFor(() => expect(screen.getByText(/SHUTTLE-01/i)).toBeInTheDocument());
+
+    const search = screen.getByTestId('transit-search');
+    for (const query of ['engineering complex', 'Al-Shammary', 'green express']) {
+      fireEvent.change(search, { target: { value: query } });
+      expect(screen.getByText(/SHUTTLE-01/i)).toBeInTheDocument();
+    }
+    fireEvent.change(search, { target: { value: 'nowhere' } });
+    expect(screen.getByText(/No matching shuttles/i)).toBeInTheDocument();
   });
 
   it('opens boarding pass modal when clicking issue boarding pass', async () => {

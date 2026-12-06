@@ -110,6 +110,99 @@ public class TransitDataSeeder implements CommandLineRunner {
         ensureShuttle(uniId, express, "FBSU-BUS-01", "أ ح د", "4582", "BYD K8 Pure Electric Eco-Shuttle", 28, 12, "عبدالله السعدي", "Abdullah Al-Saadi", ShuttleStatus.IN_TRANSIT, 0, 2, 3, 92);
         ensureShuttle(uniId, golden, "FBSU-BUS-02", "ر ق م", "8812", "Yutong E10 Smart Autonomous-Ready Bus", 32, 19, "سالم البلوي", "Salem Al-Balawi", ShuttleStatus.BOARDING, 0, 1, 1, 86);
         ensureShuttle(uniId, dorms, "FBSU-BUS-03", "ط ب ق", "3190", "BYD K8 Pure Electric Eco-Shuttle", 28, 6, "منصور العنزي", "Mansour Al-Anazi", ShuttleStatus.IN_TRANSIT, 0, 1, 5, 78);
+
+        correctLegacyNetwork();
+        extendHousingLine(uniId, dorms);
+        alignBusStopsWithTheirLine(uniId);
+        for (TransitCatalog.Route r : TransitCatalog.ROUTES) {
+            ensureRoute(uniId, r.code(), r.nameAr(), r.nameEn(), r.color(), r.hoursAr(), r.hoursEn(),
+                    r.frequencyMins(), r.order(), r.stops().stream()
+                            .map(st -> new StopDef(st.code(), st.nameAr(), st.nameEn(), st.descAr(), st.descEn(),
+                                    st.order(), st.etaMins()))
+                            .toList());
+        }
+        for (TransitCatalog.Bus b : TransitCatalog.BUSES) {
+            routeRepository.findByRouteCode(b.routeCode()).ifPresent(route -> {
+                ensureShuttle(uniId, route, b.number(), b.plateLettersAr(), b.plateDigits(), b.model(),
+                        b.capacity(), b.occupied(), b.driverAr(), b.driverEn(), b.status(),
+                        b.currentStopIdx(), b.nextStopIdx(), b.etaMins(), b.batteryPct());
+                if (!b.electric()) {
+                    shuttleRepository.findByBusNumber(b.number()).filter(ShuttleBus::isElectric).ifPresent(bus -> {
+                        bus.setElectric(false);
+                        shuttleRepository.save(bus);
+                    });
+                }
+            });
+        }
+    }
+
+    /**
+     * The three original lines mixed English into Arabic stop names ("... (North Gate)") and gave the
+     * buses marketing names. Correct that copy once; a stop or bus already renamed is left alone.
+     */
+    private void correctLegacyNetwork() {
+        TransitCatalog.LEGACY_ROUTE_NAMES.forEach((code, names) -> routeRepository.findByRouteCode(code).ifPresent(route -> {
+            boolean changed = false;
+            if (route.getNameAr() != null && route.getNameAr().contains("(")) {
+                route.setNameAr(names[0]);
+                route.setNameEn(names[1]);
+                changed = true;
+            }
+            for (TransitStop stop : route.getStops()) {
+                TransitCatalog.Stop fix = TransitCatalog.LEGACY_STOPS.get(stop.getStopCode());
+                if (fix != null && stop.getNameAr() != null && stop.getNameAr().startsWith("محطة ")) {
+                    stop.setNameAr(fix.nameAr());
+                    stop.setNameEn(fix.nameEn());
+                    stop.setLocationDescAr(fix.descAr());
+                    stop.setLocationDescEn(fix.descEn());
+                    changed = true;
+                }
+            }
+            if (changed) {
+                routeRepository.save(route);
+            }
+        }));
+        TransitCatalog.LEGACY_MODELS.forEach((number, model) -> shuttleRepository.findByBusNumber(number).ifPresent(bus -> {
+            if (bus.getModelName() != null && bus.getModelName().length() > model.length() + 4) {
+                bus.setModelName(model);
+                shuttleRepository.save(bus);
+            }
+        }));
+    }
+
+    /**
+     * A bus can only be at, or heading to, a stop of its own line. Some early rows pointed at a stop of
+     * another line (the housing bus "heading to" the administration building); put those back on
+     * their line's first two stops.
+     */
+    private void alignBusStopsWithTheirLine(UUID uniId) {
+        for (ShuttleBus bus : shuttleRepository.findAllDetailedByUniversityId(uniId)) {
+            TransitRoute route = bus.getCurrentRoute();
+            if (route == null || route.getStops().size() < 2) {
+                continue;
+            }
+            boolean currentOff = bus.getCurrentStop() != null && !route.getId().equals(bus.getCurrentStop().getRoute().getId());
+            boolean nextOff = bus.getNextStop() != null && !route.getId().equals(bus.getNextStop().getRoute().getId());
+            if (currentOff || nextOff) {
+                List<TransitStop> stops = route.getStops().stream()
+                        .sorted(java.util.Comparator.comparingInt(TransitStop::getStopOrder))
+                        .toList();
+                bus.setCurrentStop(stops.get(0));
+                bus.setNextStop(stops.get(1));
+                shuttleRepository.save(bus);
+            }
+        }
+    }
+
+    /** Adds the colleges stop to the housing line (insert-only). */
+    private void extendHousingLine(UUID uniId, TransitRoute dorms) {
+        TransitCatalog.Stop s = TransitCatalog.DORMS_TO_COLLEGES;
+        boolean present = dorms.getStops().stream().anyMatch(st -> s.code().equals(st.getStopCode()));
+        if (!present) {
+            dorms.getStops().add(new TransitStop(uniId, dorms, s.code(), s.nameAr(), s.nameEn(),
+                    s.descAr(), s.descEn(), s.order(), s.etaMins(), true, true));
+            routeRepository.save(dorms);
+        }
     }
 
     private TransitRoute ensureRoute(
