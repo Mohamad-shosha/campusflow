@@ -105,6 +105,9 @@ public class TutoringBookingService {
         }
 
         // 4. Validate session status and capacity under pessimistic write lock
+        if (session.hasStarted(java.time.Instant.now())) {
+            throw new IllegalStateException("Tutoring session " + session.getSessionCode() + " has already started.");
+        }
         if (session.getStatus() != TutoringSessionStatus.OPEN) {
             throw new IllegalStateException("Tutoring session " + session.getSessionCode() + " is not open for enrollment.");
         }

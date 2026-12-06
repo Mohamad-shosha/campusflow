@@ -2,33 +2,31 @@ import { useMemo, useState, FC } from 'react';
 import {
   BookOpen,
   GraduationCap,
-  Clock,
-  MapPin,
-  ShieldCheck,
   Wallet,
   Plus,
-  Users,
   Search,
   RotateCw,
   Star,
   X,
+  Sparkles,
+  ChevronDown,
 } from 'lucide-react';
 import type { TutoringSession } from '../data/campusData';
 import { tutoringApi } from '../api/tutoringApi';
 import { BookTutoringModal } from './BookTutoringModal';
 import { CreateTutoringModal } from './CreateTutoringModal';
+import { TutoringSessionCard } from './TutoringSessionCard';
 import { soundFX } from '../../../shared/utils/sound';
 import type { ResourceStatus } from '../../../shared/types/resource';
 import { useDialog } from '@/shared/hooks/useDialog';
+import { TUTORING_CATEGORIES, categoryLabel } from '../utils/tutoringCategories';
+import { dayHeading, seatsLeft, sessionDayKey, startMillis } from '../utils/tutoringSchedule';
+import './tutoring.css';
 
-// Categories allowed by the tutoring_session CHECK constraint (V10__tutoring.sql)
-const CATEGORY_LABELS: Record<string, { ar: string; en: string }> = {
-  programming: { ar: 'البرمجة وهياكل البيانات', en: 'Programming' },
-  hardware: { ar: 'التصميم المنطقي والعتاد', en: 'Digital Logic & Hardware' },
-  math: { ar: 'الرياضيات والفيزياء', en: 'Math & Physics' },
-  science: { ar: 'العلوم', en: 'Science' },
-  general: { ar: 'عام', en: 'General' },
-};
+/** Cards shown before "Show more" (and added per click). */
+const PAGE_SIZE = 12;
+
+type SortKey = 'soonest' | 'seats' | 'popular';
 
 export interface TutoringViewProps {
   sessions: TutoringSession[];
@@ -70,6 +68,9 @@ export const TutoringView: FC<TutoringViewProps> = ({
   const [selectedSession, setSelectedSession] = useState<TutoringSession | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [onlyOpen, setOnlyOpen] = useState<boolean>(false);
+  const [sortKey, setSortKey] = useState<SortKey>('soonest');
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [sessionOverrides, setSessionOverrides] = useState<Record<string, TutoringSession>>({});
   const [reviewModalSession, setReviewModalSession] = useState<TutoringSession | null>(null);
   const reviewDialog = useDialog(
@@ -82,103 +83,155 @@ export const TutoringView: FC<TutoringViewProps> = ({
   const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
-  // Filter pills are derived from the categories present in the loaded sessions
-  const categories = useMemo(
-    () => Array.from(new Set(sessions.map(s => s.category).filter(Boolean))),
-    [sessions]
+  const allSessions = useMemo(
+    () => sessions.map(s => sessionOverrides[s.id] ?? s),
+    [sessions, sessionOverrides]
   );
 
-  const filteredSessions = sessions.filter(s => {
-    if (filter !== 'all' && s.category !== filter) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      const matchName =
-        (s.courseName && s.courseName.toLowerCase().includes(q)) ||
-        (s.courseNameEn && s.courseNameEn.toLowerCase().includes(q));
-      const matchCode = s.courseCode && s.courseCode.toLowerCase().includes(q);
-      const matchTutor =
-        (s.tutorName && s.tutorName.toLowerCase().includes(q)) ||
-        (s.tutorNameEn && s.tutorNameEn.toLowerCase().includes(q));
-      return matchName || matchCode || matchTutor;
-    }
-    return true;
-  });
+  const isEnrolledIn = (s: TutoringSession) =>
+    isAuthenticated &&
+    ((s.enrolledStudentNumbers?.includes(currentUser.id) ?? false) ||
+      s.enrolledStudents.includes(currentUser.name));
+  const isOwnSession = (s: TutoringSession) => isAuthenticated && s.tutorId === currentUser.id;
+  const isBookable = (s: TutoringSession) => s.status !== 'booked' && seatsLeft(s) !== 0;
+
+  // Category chips: the known categories present in the data, in a fixed order, with counts.
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    allSessions.forEach(s => (counts[s.category] = (counts[s.category] ?? 0) + 1));
+    return counts;
+  }, [allSessions]);
+  const categories = [
+    ...TUTORING_CATEGORIES.filter(c => categoryCounts[c]),
+    ...Object.keys(categoryCounts).filter(
+      c => !(TUTORING_CATEGORIES as readonly string[]).includes(c)
+    ),
+  ];
+
+  const stats = useMemo(() => {
+    const open = allSessions.filter(isBookable);
+    return {
+      sessions: allSessions.length,
+      seats: open.reduce((sum, s) => sum + (seatsLeft(s) ?? 0), 0),
+      tutors: new Set(allSessions.map(s => s.tutorNameEn || s.tutorName)).size,
+      courses: new Set(allSessions.map(s => s.courseCode)).size,
+    };
+  }, [allSessions]);
+
+  const query = searchQuery.toLowerCase().trim();
+  const filteredSessions = allSessions
+    .filter(s => {
+      if (filter !== 'all' && s.category !== filter) return false;
+      if (onlyOpen && !isBookable(s)) return false;
+      if (!query) return true;
+      return [s.courseName, s.courseNameEn, s.courseCode, s.tutorName, s.tutorNameEn, s.location]
+        .filter(Boolean)
+        .some(v => v!.toLowerCase().includes(query));
+    })
+    .sort((a, b) => {
+      if (sortKey === 'seats') return (seatsLeft(b) ?? 0) - (seatsLeft(a) ?? 0);
+      if (sortKey === 'popular') {
+        return (
+          (b.enrolledCount ?? b.enrolledStudents.length) -
+          (a.enrolledCount ?? a.enrolledStudents.length)
+        );
+      }
+      return startMillis(a) - startMillis(b);
+    });
+
+  const visibleSessions = filteredSessions.slice(0, visibleCount);
+  const hiddenCount = filteredSessions.length - visibleSessions.length;
+
+  // By day when sorted by time; one flat grid for the other orders.
+  const groups: { key: string; items: TutoringSession[] }[] = [];
+  if (sortKey === 'soonest') {
+    visibleSessions.forEach(s => {
+      const key = sessionDayKey(s);
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) last.items.push(s);
+      else groups.push({ key, items: [s] });
+    });
+  } else if (visibleSessions.length) {
+    groups.push({ key: 'all', items: visibleSessions });
+  }
+
+  const resetPaging = () => setVisibleCount(PAGE_SIZE);
+  const countLabel = (n: number) =>
+    isAr
+      ? n === 1
+        ? 'جلسة واحدة'
+        : n === 2
+          ? 'جلستان'
+          : `${n} جلسات`
+      : `${n} session${n === 1 ? '' : 's'}`;
+
+  const renderCard = (s: TutoringSession) => (
+    <TutoringSessionCard
+      key={s.id}
+      session={s}
+      isAr={isAr}
+      isEnrolled={isEnrolledIn(s)}
+      isOwn={isOwnSession(s)}
+      onBook={session => {
+        soundFX.playClick();
+        setSelectedSession(session);
+      }}
+      onRate={session => {
+        soundFX.playClick();
+        setReviewModalSession(session);
+        setReviewRating(5);
+        setReviewComment('');
+        setReviewError(null);
+      }}
+    />
+  );
 
   return (
-    <div data-testid="tutoring-view">
+    <div data-testid="tutoring-view" className="tt-view">
       <div className="section-head">
         <span className="section-eyebrow">
           <BookOpen size={16} color="var(--fbsu-gold)" />
-          <span>
-            {isAr ? 'الأنشطة الطلابية وشروحات الأقران' : 'Peer Tutoring & Student Economy'}
-          </span>
+          <span>{isAr ? 'شروحات الأقران' : 'Peer Tutoring'}</span>
         </span>
         <h3 className="section-title">
-          {isAr
-            ? 'منظومة الشروحات الطلابية والرصيد الجامعي الذكي'
-            : 'FBSU Peer Tutoring & Academic Wallet Hub'}
+          {isAr ? 'جلسات الشرح الطلابية' : 'Peer tutoring sessions'}
         </h3>
         <p className="section-subtitle">
           {isAr
-            ? 'منصة رسمية تتيح للطلاب المتميزين تقديم شروحات للمحاضرات بسعر رسمي موحد (70 ر.س / ساعة). لا تُحول المبالغ كاش؛ بل تتحول إلى رصيد جامعي في محفظة الطالب يُسدد به رسومه الجامعية أو المواقف.'
-            : 'Distinguished students provide peer tutoring at the official rate of 70 SAR/hour. Earnings are credited to the tutor’s university wallet to settle tuition or parking fees.'}
+            ? 'طلاب متفوقون يشرحون المقررات لزملائهم بسعر موحد 70 ر.س للساعة. يذهب المبلغ إلى المحفظة الجامعية للمعلم، ويستخدمه في سداد رسومه الدراسية أو المواقف.'
+            : 'High-achieving students teach their peers at a flat 70 SAR per hour. Fees go to the tutor’s university wallet, for tuition or parking.'}
         </p>
       </div>
 
-      {/* Student Economy Banner */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, rgba(17,110,99,0.2), rgba(215,162,55,0.15))',
-          border: '1px solid var(--fbsu-gold-border)',
-          borderRadius: 'var(--r-lg)',
-          padding: '0.9rem 1.15rem',
-          marginBottom: '1.25rem',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '1.25rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div
-            style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--fbsu-gold-light)',
-              color: 'var(--gold-text)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <GraduationCap size={24} color="var(--fbsu-gold)" />
-          </div>
+      <div className="tt-economy">
+        <div className="tt-economy-text">
+          <span className="tt-economy-icon" aria-hidden="true">
+            <GraduationCap size={22} />
+          </span>
           <div>
-            <div style={{ fontWeight: 900, fontSize: '1.05rem', color: 'var(--text-main)' }}>
-              {isAr ? 'دورة الرصيد الجامعي (Student Tuition Offset)' : 'Tuition Offset Flow'}
-            </div>
-            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+            <strong>
               {isAr
-                ? 'الشرح بـ 70 ر.س/ساعة ➔ يُضاف المبلغ لرصيدك الجامعي ➔ استخدمه لسداد الرسوم الجامعية أو المواقف.'
-                : 'Teach at 70 SAR/hr ➔ earnings credited to your university wallet ➔ use them for tuition or parking.'}
-            </div>
+                ? 'علّم زملاءك واكسب رصيداً جامعياً'
+                : 'Teach your peers, earn university credit'}
+            </strong>
+            <span>
+              {isAr
+                ? '70 ر.س عن كل ساعة تُضاف إلى محفظتك الجامعية مباشرة.'
+                : '70 SAR per hour, credited straight to your university wallet.'}
+            </span>
           </div>
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div className="tt-economy-actions">
           <button
-            className="btn-gold"
+            className="btn-outline"
             onClick={() => {
               soundFX.playClick();
               onOpenTuition();
             }}
             type="button"
           >
-            <Wallet size={16} color="#0b1a17" />
-            <span>{isAr ? 'سداد الرسوم الجامعية من رصيدك' : 'Pay Tuition From Balance'}</span>
+            <Wallet size={16} />
+            <span>{isAr ? 'سداد الرسوم من رصيدي' : 'Pay tuition from balance'}</span>
           </button>
           <button
             className="btn-primary"
@@ -193,71 +246,153 @@ export const TutoringView: FC<TutoringViewProps> = ({
             type="button"
             data-testid="open-create-tutoring-btn"
           >
-            <Plus size={16} color="#ffffff" />
-            <span>{isAr ? 'طرح جلسة شرح جديدة' : 'Post New Session'}</span>
+            <Plus size={16} />
+            <span>{isAr ? 'انشر جلسة شرح' : 'Publish a session'}</span>
           </button>
         </div>
       </div>
 
-      {/* Tutoring Hub Filter Toolbar */}
-      <div className="campus-hub-toolbar" style={{ flexWrap: 'wrap', gap: '1rem' }}>
-        <div className="hub-filter-pills" style={{ flexWrap: 'wrap' }}>
-          <button
-            className={`hub-filter-btn ${filter === 'all' ? 'active' : ''}`}
-            onClick={() => {
-              soundFX.playClick();
-              setFilter('all');
-            }}
-            type="button"
-          >
-            <span>{isAr ? 'جميع الشروحات الأكاديمية' : 'All Sessions'}</span>
-          </button>
-          {categories.map(cat => (
-            <button
-              key={cat}
-              className={`hub-filter-btn ${filter === cat ? 'active' : ''}`}
-              onClick={() => {
-                soundFX.playClick();
-                setFilter(cat);
-              }}
-              type="button"
-            >
-              <span>
-                {CATEGORY_LABELS[cat]
-                  ? isAr
-                    ? CATEGORY_LABELS[cat].ar
-                    : CATEGORY_LABELS[cat].en
-                  : cat}
-              </span>
-            </button>
-          ))}
+      {status === 'ready' && allSessions.length > 0 && (
+        <div className="rooms-kpis">
+          <div className="rooms-kpi">
+            <span className="rooms-kpi-value">{stats.sessions}</span>
+            <span className="rooms-kpi-label">{isAr ? 'جلسة قادمة' : 'Upcoming sessions'}</span>
+          </div>
+          <div className="rooms-kpi rooms-kpi--ok">
+            <span className="rooms-kpi-value">{stats.seats}</span>
+            <span className="rooms-kpi-label">{isAr ? 'مقعد متاح للحجز' : 'Seats available'}</span>
+          </div>
+          <div className="rooms-kpi">
+            <span className="rooms-kpi-value">{stats.tutors}</span>
+            <span className="rooms-kpi-label">{isAr ? 'معلم أقران' : 'Peer tutors'}</span>
+          </div>
+          <div className="rooms-kpi">
+            <span className="rooms-kpi-value">{stats.courses}</span>
+            <span className="rooms-kpi-label">{isAr ? 'مقرر دراسي' : 'Courses covered'}</span>
+          </div>
         </div>
+      )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          {/* Quick Search */}
-          <div className="rooms-search" style={{ flex: '0 1 280px' }}>
-            <Search size={15} className="rooms-search-icon" />
+      <div className="rooms-toolbar">
+        <div className="rooms-toolbar-row">
+          <div className="rooms-search">
+            <Search size={16} className="rooms-search-icon" />
             <input
               type="search"
               value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
+              data-testid="tutoring-search"
+              onChange={e => {
+                setSearchQuery(e.target.value);
+                resetPaging();
+              }}
               aria-label={isAr ? 'بحث في الجلسات' : 'Search sessions'}
-              placeholder={isAr ? 'ابحث بالمقرر أو الطالب...' : 'Search course or tutor...'}
+              placeholder={
+                isAr
+                  ? 'ابحث بالمقرر أو رمزه أو المعلم أو المكان...'
+                  : 'Search by course, code, tutor or place...'
+              }
             />
+            {searchQuery && (
+              <button
+                type="button"
+                className="rooms-search-clear"
+                aria-label={isAr ? 'مسح البحث' : 'Clear search'}
+                onClick={() => {
+                  setSearchQuery('');
+                  resetPaging();
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
 
-          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            {isAr ? 'المستخدم الحالي:' : 'Current User:'}{' '}
-            <strong>{currentUser.displayName ?? currentUser.name}</strong> (
-            {currentUser.walletBalance.toFixed(2)} {isAr ? 'ر.س' : 'SAR'})
+          <label className="rooms-toggle">
+            <input
+              type="checkbox"
+              checked={onlyOpen}
+              onChange={e => {
+                setOnlyOpen(e.target.checked);
+                resetPaging();
+              }}
+            />
+            <span>{isAr ? 'المتاح للحجز فقط' : 'Open seats only'}</span>
+          </label>
+
+          <label className="tt-sort">
+            <span>{isAr ? 'الترتيب' : 'Sort'}</span>
+            <select
+              value={sortKey}
+              onChange={e => {
+                setSortKey(e.target.value as SortKey);
+                resetPaging();
+              }}
+            >
+              <option value="soonest">{isAr ? 'الأقرب موعداً' : 'Soonest first'}</option>
+              <option value="seats">{isAr ? 'الأكثر مقاعد متاحة' : 'Most seats left'}</option>
+              <option value="popular">{isAr ? 'الأكثر إقبالاً' : 'Most popular'}</option>
+            </select>
+          </label>
+
+          <div className="rooms-toolbar-meta">
+            <span>
+              {isAr
+                ? `${filteredSessions.length} من ${allSessions.length}`
+                : `${filteredSessions.length} of ${allSessions.length}`}
+            </span>
           </div>
         </div>
+
+        {categories.length > 0 && (
+          <div
+            className="rooms-filter-group"
+            role="group"
+            aria-label={isAr ? 'المجال' : 'Subject area'}
+          >
+            <button
+              type="button"
+              className={`rooms-chip ${filter === 'all' ? 'active' : ''}`}
+              aria-pressed={filter === 'all'}
+              onClick={() => {
+                soundFX.playClick();
+                setFilter('all');
+                resetPaging();
+              }}
+            >
+              <Sparkles size={13} />
+              <span>{isAr ? 'كل المجالات' : 'All subjects'}</span>
+              <span className="rooms-chip-count">{allSessions.length}</span>
+            </button>
+            {categories.map(cat => (
+              <button
+                key={cat}
+                type="button"
+                className={`rooms-chip ${filter === cat ? 'active' : ''}`}
+                aria-pressed={filter === cat}
+                onClick={() => {
+                  soundFX.playClick();
+                  setFilter(cat);
+                  resetPaging();
+                }}
+              >
+                <span className={`tt-dot tt-cat--${cat}`} aria-hidden="true" />
+                <span>{categoryLabel(cat, isAr)}</span>
+                <span className="rooms-chip-count">{categoryCounts[cat]}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Data states (no mock fallback) */}
       {status === 'loading' && sessions.length === 0 && (
-        <div className="campus-data-state" role="status" data-testid="tutoring-loading">
-          {isAr ? 'جاري تحميل جلسات الشرح...' : 'Loading tutoring sessions...'}
+        <div className="tt-grid" aria-busy="true" data-testid="tutoring-loading">
+          <span className="sr-only" role="status">
+            {isAr ? 'جاري تحميل جلسات الشرح...' : 'Loading tutoring sessions...'}
+          </span>
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="tt-card tt-card--skeleton" aria-hidden="true" />
+          ))}
         </div>
       )}
       {status === 'error' && sessions.length === 0 && (
@@ -277,224 +412,46 @@ export const TutoringView: FC<TutoringViewProps> = ({
         <div className="campus-data-state" data-testid="tutoring-empty">
           {sessions.length === 0
             ? isAr
-              ? 'لا توجد جلسات شرح منشورة حالياً.'
-              : 'No tutoring sessions have been published yet.'
+              ? 'لا توجد جلسات شرح قادمة حالياً. كن أول من ينشر جلسة!'
+              : 'No upcoming tutoring sessions yet. Be the first to publish one!'
             : isAr
               ? 'لا توجد جلسات مطابقة للتصفية أو البحث.'
               : 'No sessions match your filter or search.'}
         </div>
       )}
 
-      {/* Tutoring Cards Grid (Pixel-Perfect Alignment with Attachment Image 1) */}
-      <div className="tutoring-grid">
-        {filteredSessions.map(baseSession => {
-          const s = sessionOverrides[baseSession.id] ?? baseSession;
-          const isEnrolled =
-            isAuthenticated &&
-            ((s.enrolledStudentNumbers && s.enrolledStudentNumbers.includes(currentUser.id)) ||
-              s.enrolledStudents.includes(currentUser.name));
-          const isOwn = isAuthenticated && s.tutorId === currentUser.id;
-          const displayTutorName = isAr ? s.tutorName : s.tutorNameEn || s.tutorName;
-          const displayTutorRole = isAr ? s.tutorRole : s.tutorRoleEn || s.tutorRole;
-          const avatarInitial = displayTutorName.charAt(0);
-          const hasRealRating = s.reviewsCount > 0 && s.rating !== null;
+      {groups.map(group => (
+        <section
+          key={group.key}
+          className="tt-day"
+          aria-label={group.key === 'all' ? undefined : dayHeading(group.key, isAr)}
+        >
+          {group.key !== 'all' && (
+            <header className="tt-day-head">
+              <h4>{dayHeading(group.key, isAr)}</h4>
+              <span>{countLabel(group.items.length)}</span>
+            </header>
+          )}
+          <div className="tt-grid">{group.items.map(renderCard)}</div>
+        </section>
+      ))}
 
-          return (
-            <div key={s.id} className="tutoring-card" data-testid={`tutoring-card-${s.id}`}>
-              <div>
-                {/* Top Bar: Rate on Left, Course Code on Right in RTL */}
-                <div className="tutoring-top-bar">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <span className="course-code-badge">
-                      <GraduationCap size={13} color="var(--fbsu-primary)" />
-                      <span>{s.courseCode}</span>
-                    </span>
-                    {hasRealRating && s.rating !== null && (
-                      <span
-                        data-testid={`tutoring-rating-${s.id}`}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem',
-                          padding: '0.2rem 0.5rem',
-                          borderRadius: '999px',
-                          background: 'rgba(215, 162, 55, 0.16)',
-                          color: 'var(--gold-text, #fbbf24)',
-                          fontSize: '0.76rem',
-                          fontWeight: 800,
-                        }}
-                      >
-                        <Star size={12} fill="currentColor" />
-                        <span>
-                          {s.rating.toFixed(1)} ({s.reviewsCount})
-                        </span>
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="tutor-rate-badge">
-                    <span className="tutor-rate-num">
-                      {s.hourlyRate} {isAr ? 'ر.س' : 'SAR'}
-                    </span>
-                    <span className="tutor-rate-unit">{isAr ? 'للساعة الواحدة' : 'per hour'}</span>
-                  </div>
-                </div>
-
-                {/* Tutor Profile Strip */}
-                <div className="tutor-profile-strip">
-                  <div
-                    className="tutor-avatar-circle"
-                    style={{
-                      background: s.tutorAvatarColor,
-                      fontSize: '1.1rem',
-                    }}
-                  >
-                    {avatarInitial}
-                  </div>
-                  <div className="tutor-info-meta">
-                    <div className="tutor-title-row">
-                      <span className="tutor-name">{displayTutorName}</span>
-                      <span className="tutor-badge-tag">{isAr ? 'معلم أقران' : 'Peer Tutor'}</span>
-                    </div>
-                    <div className="tutor-college-text">{displayTutorRole}</div>
-                  </div>
-                </div>
-
-                {/* Main Course Title */}
-                <h4
-                  style={{
-                    fontSize: '1.12rem',
-                    fontWeight: 800,
-                    color: 'var(--text-main)',
-                    marginBottom: '0.75rem',
-                    lineHeight: 1.35,
-                  }}
-                >
-                  {isAr ? s.courseName : s.courseNameEn}
-                </h4>
-
-                {/* Scope Box */}
-                <div className="tutoring-content-box">
-                  <div className="lectures-scope-title">
-                    <BookOpen size={14} color="var(--fbsu-gold)" />
-                    <span>{s.coveredLectures}</span>
-                  </div>
-                  <div className="lectures-scope-desc">{s.coveredScope}</div>
-                </div>
-
-                {/* Meta details (Date/Time & Location) */}
-                <div className="tutoring-meta-row">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Clock size={14} color="var(--text-dim)" />
-                    <span>
-                      {s.dateTime} ({s.durationHours}h)
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <MapPin size={14} color="var(--text-dim)" />
-                    <span>{s.location}</span>
-                  </div>
-                </div>
-
-                {/* Enrolled peer capacity */}
-                <div
-                  style={{
-                    fontSize: '0.76rem',
-                    color: 'var(--text-muted)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    marginBottom: '0.65rem',
-                  }}
-                >
-                  <Users size={13} color="var(--fbsu-primary)" />
-                  <span>
-                    {isAr
-                      ? `المسجلون حالياً: ${s.enrolledCount ?? s.enrolledStudents.length}${s.maxCapacity ? ` / ${s.maxCapacity}` : ''}`
-                      : `Enrolled: ${s.enrolledCount ?? s.enrolledStudents.length}${s.maxCapacity ? ` / ${s.maxCapacity}` : ''}`}
-                  </span>
-                </div>
-
-                {/* University Balance routing notice */}
-                <div className="wallet-routing-notice">
-                  <ShieldCheck size={14} color="var(--fbsu-primary)" />
-                  <span>
-                    {isAr
-                      ? `يتم تحويل ${s.totalPrice} ر.س كرصيد جامعي إلى محفظة المعلم.`
-                      : `${s.totalPrice} SAR transfers directly to official university tuition credit.`}
-                  </span>
-                </div>
-              </div>
-
-              {/* Golden Action Button + Enrolled Student Review Action */}
-              <div style={{ display: 'grid', gap: '0.5rem' }}>
-                <button
-                  className="btn-gold book-tutoring-btn"
-                  data-testid={`book-tutoring-btn-${s.id}`}
-                  onClick={() => {
-                    soundFX.playClick();
-                    setSelectedSession(s);
-                  }}
-                  disabled={s.status === 'booked' && !isEnrolled}
-                  style={{
-                    width: '100%',
-                    justifyContent: 'center',
-                    padding: '0.85rem',
-                    fontSize: '0.9rem',
-                  }}
-                  type="button"
-                >
-                  <Wallet size={16} color="#0b1a17" />
-                  <span>
-                    {isEnrolled
-                      ? isAr
-                        ? 'مسجل بالفعل في الجلسة ✓'
-                        : 'Enrolled ✓'
-                      : isOwn
-                        ? isAr
-                          ? 'جلستك المنشورة'
-                          : 'Your Published Session'
-                        : s.status === 'booked'
-                          ? isAr
-                            ? 'اكتمل العدد'
-                            : 'Session Full'
-                          : isAr
-                            ? `حجز الجلسة وسداد ${s.totalPrice} ر.س`
-                            : `Book & Settle ${s.totalPrice} SAR`}
-                  </span>
-                </button>
-
-                {isEnrolled && !isOwn && (
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    data-testid={`rate-tutoring-btn-${s.id}`}
-                    style={{
-                      width: '100%',
-                      justifyContent: 'center',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                      fontSize: '0.82rem',
-                      padding: '0.5rem',
-                    }}
-                    onClick={() => {
-                      soundFX.playClick();
-                      setReviewModalSession(s);
-                      setReviewRating(5);
-                      setReviewComment('');
-                      setReviewError(null);
-                    }}
-                  >
-                    <Star size={14} color="var(--fbsu-gold)" />
-                    <span>{isAr ? 'تقييم الجلسة وإضافة مراجعة' : 'Rate & Review Session'}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {hiddenCount > 0 && (
+        <div className="tt-more">
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
+          >
+            <ChevronDown size={16} />
+            <span>
+              {isAr
+                ? `عرض المزيد (${hiddenCount} ${hiddenCount > 10 ? 'جلسة' : 'جلسات'} أخرى)`
+                : `Show more (${hiddenCount} more)`}
+            </span>
+          </button>
+        </div>
+      )}
 
       {reviewModalSession && (
         <div

@@ -126,6 +126,7 @@ class TutoringControllerIntegrationTest extends AbstractPostgresIntegrationTest 
                 "programming",
                 new BigDecimal("1.50"),
                 "الخميس - 04:00 م",
+                null,
                 "معمل الحاسب 102",
                 8
         );
@@ -155,6 +156,7 @@ class TutoringControllerIntegrationTest extends AbstractPostgresIntegrationTest 
                 "math",
                 BigDecimal.ONE,
                 "الأحد - 02:00 م",
+                null,
                 "قاعة A-04",
                 10
         );

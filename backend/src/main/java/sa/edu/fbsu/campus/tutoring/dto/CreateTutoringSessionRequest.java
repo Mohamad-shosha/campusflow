@@ -1,5 +1,6 @@
 package sa.edu.fbsu.campus.tutoring.dto;
 
+import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -8,6 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 public record CreateTutoringSessionRequest(
         @NotBlank(message = "Course code is required")
@@ -37,9 +39,13 @@ public record CreateTutoringSessionRequest(
         @DecimalMax(value = "4.00", message = "Duration must not exceed 4.0 hours")
         BigDecimal durationHours,
 
-        @NotBlank(message = "Schedule text is required")
+        /** Free-text label; optional when startsAt is given (the label is then derived from it). */
         @Size(max = 160, message = "Schedule text must not exceed 160 characters")
         String scheduleText,
+
+        /** Real start time. Required unless scheduleText is given; must be in the future. */
+        @Future(message = "The session must start in the future")
+        Instant startsAt,
 
         @NotBlank(message = "Location is required")
         @Size(max = 220, message = "Location must not exceed 220 characters")

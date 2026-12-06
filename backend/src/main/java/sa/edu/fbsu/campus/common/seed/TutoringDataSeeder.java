@@ -13,11 +13,22 @@ import sa.edu.fbsu.campus.identity.domain.User;
 import sa.edu.fbsu.campus.identity.infra.UserRepository;
 import sa.edu.fbsu.campus.infra.UniversityRepository;
 import sa.edu.fbsu.campus.tutoring.domain.TutoringEnrollment;
+import sa.edu.fbsu.campus.tutoring.domain.TutoringScheduleLabel;
 import sa.edu.fbsu.campus.tutoring.domain.TutoringSession;
+import sa.edu.fbsu.campus.tutoring.domain.TutoringSessionStatus;
 import sa.edu.fbsu.campus.tutoring.infra.TutoringEnrollmentRepository;
 import sa.edu.fbsu.campus.tutoring.infra.TutoringSessionRepository;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -27,6 +38,7 @@ import java.util.UUID;
 public class TutoringDataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(TutoringDataSeeder.class);
+    private static final BigDecimal OFFICIAL_RATE = new BigDecimal("70.00");
 
     private final UniversityRepository universityRepository;
     private final UserRepository userRepository;
@@ -163,7 +175,107 @@ public class TutoringDataSeeder implements CommandLineRunner {
             sessionRepository.save(s4);
         }
 
+        seedCatalog(uniId);
+        scheduleSeededSessions();
+
         log.info("--- [TutoringDataSeeder] Initialized peer tutoring demo sessions ---");
+    }
+
+    /** Inserts the catalog sessions that are missing, with their pre-enrolled learners. */
+    private void seedCatalog(UUID uniId) {
+        Instant now = Instant.now();
+        for (TutoringCatalog.Session c : TutoringCatalog.SESSIONS) {
+            if (sessionRepository.existsBySessionCode(c.code())) {
+                continue;
+            }
+            User tutor = userRepository.findByUniversityNumber(c.tutor().universityNumber()).orElse(null);
+            if (tutor == null) {
+                continue;
+            }
+            TutoringSession session = new TutoringSession(uniId, c.code(), tutor,
+                    c.tutor().roleAr(), c.tutor().roleEn(), c.tutor().avatarColor(),
+                    c.courseCode(), c.nameAr(), c.nameEn(), c.lectures(), c.scope(), c.category(),
+                    OFFICIAL_RATE, c.duration(), "", c.location(), c.capacity());
+            Instant start = startFor(c.workday(), c.time(), now);
+            session.scheduleAt(start, TutoringScheduleLabel.of(start));
+            TutoringSession saved = sessionRepository.save(session);
+
+            int enrolled = 0;
+            for (String learnerNumber : TutoringCatalog.LEARNER_POOL) {
+                if (enrolled >= Math.min(c.seededEnrolled(), c.capacity())) {
+                    break;
+                }
+                if (learnerNumber.equals(c.tutor().universityNumber())) {
+                    continue;
+                }
+                User learner = userRepository.findByUniversityNumber(learnerNumber).orElse(null);
+                if (learner == null) {
+                    continue;
+                }
+                enrollmentRepository.save(new TutoringEnrollment(uniId, saved, learner, saved.getTotalPrice(),
+                        "seed-enroll-" + c.code() + "-" + learnerNumber));
+                enrolled++;
+            }
+            if (enrolled >= c.capacity()) {
+                saved.setStatus(TutoringSessionStatus.BOOKED);
+                sessionRepository.save(saved);
+            }
+        }
+    }
+
+    /**
+     * Gives the seeded sessions a real start time and keeps the demo alive: a seeded session with no
+     * start time gets one, and one that has already taken place moves to its next slot unless real
+     * users booked it (that is history: security review E12, never rewrite live state).
+     */
+    private void scheduleSeededSessions() {
+        Instant now = Instant.now();
+        Map<String, int[]> slots = new LinkedHashMap<>();
+        Map<String, String> times = new HashMap<>();
+        for (TutoringCatalog.Reschedule r : TutoringCatalog.ORIGINAL_SESSIONS) {
+            slots.put(r.code(), new int[]{r.workday()});
+            times.put(r.code(), r.time());
+        }
+        for (TutoringCatalog.Session c : TutoringCatalog.SESSIONS) {
+            slots.put(c.code(), new int[]{c.workday()});
+            times.put(c.code(), c.time());
+        }
+        slots.forEach((code, workday) -> sessionRepository.findDetailedBySessionCode(code).ifPresent(s -> {
+            // An undated session (created before V22) always gets its first real date. A session
+            // that has taken place moves on only if no real user booked it.
+            boolean undated = s.getStartsAt() == null;
+            boolean endedDemo = !undated && s.hasEnded(now)
+                    && enrollmentRepository.countNonSeedEnrollments(s.getId()) == 0;
+            if (!undated && !endedDemo) {
+                return;
+            }
+            Instant start = startFor(workday[0], times.get(code), now);
+            s.scheduleAt(start, TutoringScheduleLabel.of(start));
+            sessionRepository.save(s);
+        }));
+    }
+
+    /**
+     * The {@code workday}-th working day (Sunday to Thursday) from today at {@code time} campus time.
+     * Today counts as day 0 only while the slot is still more than an hour away.
+     */
+    static Instant startFor(int workday, String time, Instant now) {
+        ZoneId zone = TutoringScheduleLabel.CAMPUS_ZONE;
+        LocalTime at = LocalTime.parse(time);
+        LocalDate day = now.atZone(zone).toLocalDate();
+        int remaining = workday;
+        while (true) {
+            boolean working = day.getDayOfWeek() != DayOfWeek.FRIDAY
+                    && day.getDayOfWeek() != DayOfWeek.SATURDAY;
+            Instant candidate = day.atTime(at).atZone(zone).toInstant();
+            if (working && candidate.isAfter(now.plus(Duration.ofHours(1)))) {
+                if (remaining == 0) {
+                    return candidate;
+                }
+                remaining--;
+            }
+            day = day.plusDays(1);
+        }
     }
 }
 

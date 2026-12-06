@@ -781,3 +781,22 @@ body.theme-light .room-slot-pill--available {
 body.theme-light .room-slot-pill--booked {
   color: #92400e;
 }
+
+/* Phones: filter chips become one swipeable row instead of a tall stack (P8-06). */
+@media (max-width: 640px) {
+  .rooms-filter-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    margin-inline: -0.25rem;
+    padding: 0.15rem 0.25rem 0.35rem;
+  }
+  .rooms-filter-group::-webkit-scrollbar {
+    display: none;
+  }
+  .rooms-filter-group > * {
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+}

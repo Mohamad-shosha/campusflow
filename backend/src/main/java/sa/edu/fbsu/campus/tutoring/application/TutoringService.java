@@ -16,6 +16,7 @@ import sa.edu.fbsu.campus.infra.UniversityRepository;
 import sa.edu.fbsu.campus.tutoring.domain.TutoringEnrollment;
 import sa.edu.fbsu.campus.tutoring.domain.TutoringEnrollmentStatus;
 import sa.edu.fbsu.campus.tutoring.domain.TutoringReview;
+import sa.edu.fbsu.campus.tutoring.domain.TutoringScheduleLabel;
 import sa.edu.fbsu.campus.tutoring.domain.TutoringSession;
 import sa.edu.fbsu.campus.tutoring.dto.CreateTutoringSessionRequest;
 import sa.edu.fbsu.campus.tutoring.dto.SubmitTutoringReviewRequest;
@@ -26,6 +27,8 @@ import sa.edu.fbsu.campus.tutoring.infra.TutoringSessionRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -36,6 +39,7 @@ public class TutoringService {
 
     private static final Logger log = LoggerFactory.getLogger(TutoringService.class);
     private static final BigDecimal OFFICIAL_HOURLY_RATE = new BigDecimal("70.00");
+    private static final Duration MAX_SCHEDULE_AHEAD = Duration.ofDays(60);
     private static final Set<String> ALLOWED_CATEGORIES = Set.of("math", "programming", "hardware", "science", "general");
 
     private final TutoringSessionRepository sessionRepository;
@@ -67,6 +71,16 @@ public class TutoringService {
         } else {
             sessions = sessionRepository.findAllByUniversityIdWithTutor(universityId);
         }
+
+        // Sessions that have already taken place leave the public list (enrolled students still see
+        // them under their own enrollments). Dated sessions come first, soonest first; undated
+        // legacy ones follow, newest first (the repository order).
+        Instant now = Instant.now();
+        sessions = sessions.stream()
+                .filter(s -> !s.hasEnded(now))
+                .sorted(Comparator.comparing(TutoringSession::getStartsAt,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
 
         if (sessions.isEmpty()) {
             return List.of();
@@ -195,6 +209,16 @@ public class TutoringService {
                     + "'. Supported categories: " + ALLOWED_CATEGORIES);
         }
 
+        Instant startsAt = request.startsAt();
+        boolean hasLabel = request.scheduleText() != null && !request.scheduleText().isBlank();
+        if (startsAt == null && !hasLabel) {
+            throw new IllegalArgumentException("A session needs a start time.");
+        }
+        if (startsAt != null && startsAt.isAfter(Instant.now().plus(MAX_SCHEDULE_AHEAD))) {
+            throw new IllegalArgumentException("Sessions can be scheduled at most 60 days ahead.");
+        }
+        String scheduleText = startsAt != null ? TutoringScheduleLabel.of(startsAt) : request.scheduleText().trim();
+
         BigDecimal durationHours = request.durationHours() != null ? request.durationHours() : BigDecimal.ONE;
         int maxCapacity = request.maxCapacity() != null ? request.maxCapacity() : 10;
 
@@ -224,10 +248,13 @@ public class TutoringService {
                 normalizedCategory,
                 OFFICIAL_HOURLY_RATE,
                 durationHours,
-                request.scheduleText().trim(),
+                scheduleText,
                 request.location().trim(),
                 maxCapacity
         );
+        if (startsAt != null) {
+            session.scheduleAt(startsAt, scheduleText);
+        }
 
         TutoringSession saved = sessionRepository.save(session);
         log.info("Published new peer tutoring session {} [{}] by student {} ({} SAR)",

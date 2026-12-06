@@ -104,6 +104,7 @@ class TutoringReviewIntegrationTest extends AbstractPostgresIntegrationTest {
                 "programming",
                 BigDecimal.ONE,
                 "السبت - 05:00 م",
+                null,
                 "معمل 102",
                 5
         );

@@ -120,6 +120,7 @@ public class DevSeeder implements CommandLineRunner {
         College ccis = seedCollege(uniId, "CCIS", "كلية الحاسب ونظم المعلومات", "College of Computing & Information Systems");
         College eng = seedCollege(uniId, "ENG", "كلية الهندسة", "College of Engineering");
         College bus = seedCollege(uniId, "CBA", "كلية إدارة الأعمال", "College of Business Administration");
+        College csh = seedCollege(uniId, "CSH", "كلية العلوم والدراسات الإنسانية", "College of Sciences & Humanities");
 
         // 3. Buildings
         seedBuilding(uniId, "ADM-01", "مبنى الإدارة الرئيسي", "Main Administration Complex", 4);
@@ -197,6 +198,11 @@ public class DevSeeder implements CommandLineRunner {
                 "عمر بن راشد الشمري", "Omar R. Al-Shammari",
                 UserType.STUDENT, Role.STUDENT, "0504440003", bus.getId(), "إدارة الأعمال الدولية",
                 "د ر ع", "9090", "Kia K5 2023");
+
+        // 5.5 Campus-services personas (P8-06): peer tutors and office-hour faculty across all four
+        // colleges. Names are fictional (PDPL, risk R-09: no real personal data in seeds). No
+        // vehicles: parking data is deliberately left as it is.
+        seedCampusPersonas(uniId, defaultHashedPass, ccis, eng, bus, csh);
 
         // 6. Tuition Invoices for Demo Students
         termRepository.findByUniversityIdAndCode(uniId, "2026-FALL").ifPresent(fallTerm -> {
@@ -361,6 +367,44 @@ public class DevSeeder implements CommandLineRunner {
             AcademicTerm term = new AcademicTerm(universityId, code, nameAr, nameEn, start, end, isCurrent);
             termRepository.save(term);
         }
+    }
+
+    private void seedCampusPersonas(UUID uniId, String hash, College ccis, College eng, College cba, College csh) {
+        // Peer tutors (students).
+        seedUser(uniId, "STD-202310211", "nawaf.huwaiti@fbsu.edu.sa", hash, "نواف بن سعد الحويطي", "Nawaf S. Al-Huwaiti",
+                UserType.STUDENT, Role.STUDENT, "0505510211", eng.getId(), "الهندسة الكهربائية", null, null, null);
+        seedUser(uniId, "STD-202310215", "lama.shahri@fbsu.edu.sa", hash, "لمى بنت عبدالرحمن الشهري", "Lama A. Al-Shahri",
+                UserType.STUDENT, Role.STUDENT, "0505510215", ccis.getId(), "علوم الحاسب", null, null, null);
+        seedUser(uniId, "STD-202210307", "turki.anazi@fbsu.edu.sa", hash, "تركي بن ماجد العنزي", "Turki M. Al-Anazi",
+                UserType.STUDENT, Role.STUDENT, "0505510307", eng.getId(), "الهندسة الميكانيكية", null, null, null);
+        seedUser(uniId, "STD-202210342", "reem.qahtani@fbsu.edu.sa", hash, "ريم بنت فيصل القحطاني", "Reem F. Al-Qahtani",
+                UserType.STUDENT, Role.STUDENT, "0505510342", cba.getId(), "المحاسبة", null, null, null);
+        seedUser(uniId, "STD-202310118", "abdulaziz.balawi@fbsu.edu.sa", hash, "عبدالعزيز بن خالد البلوي", "Abdulaziz K. Al-Balawi",
+                UserType.STUDENT, Role.STUDENT, "0505510118", ccis.getId(), "الأمن السيبراني", null, null, null);
+        seedUser(uniId, "STD-202210455", "joud.atawi@fbsu.edu.sa", hash, "جود بنت سلطان العطوي", "Joud S. Al-Atawi",
+                UserType.STUDENT, Role.STUDENT, "0505510455", csh.getId(), "اللغة الإنجليزية والترجمة", null, null, null);
+        seedUser(uniId, "STD-202310529", "meshari.subaie@fbsu.edu.sa", hash, "مشاري بن نايف السبيعي", "Meshari N. Al-Subaie",
+                UserType.STUDENT, Role.STUDENT, "0505510529", eng.getId(), "الهندسة المدنية", null, null, null);
+        seedUser(uniId, "STD-202210611", "haya.zahrani@fbsu.edu.sa", hash, "هيا بنت محمد الزهراني", "Haya M. Al-Zahrani",
+                UserType.STUDENT, Role.STUDENT, "0505510611", cba.getId(), "المالية", null, null, null);
+        seedUser(uniId, "STD-202310702", "yazan.juhani@fbsu.edu.sa", hash, "يزن بن وليد الجهني", "Yazan W. Al-Juhani",
+                UserType.STUDENT, Role.STUDENT, "0505510702", ccis.getId(), "هندسة البرمجيات", null, null, null);
+        seedUser(uniId, "STD-202210833", "shahad.malki@fbsu.edu.sa", hash, "شهد بنت عادل المالكي", "Shahad A. Al-Malki",
+                UserType.STUDENT, Role.STUDENT, "0505510833", csh.getId(), "الرياضيات", null, null, null);
+
+        // Office-hour faculty.
+        seedUser(uniId, "FAC-4101", "k.omari@fbsu.edu.sa", hash, "د. خالد بن سليمان العمري", "Dr. Khalid S. Al-Omari",
+                UserType.FACULTY, Role.FACULTY, "0503440101", eng.getId(), "الهندسة الكهربائية - أنظمة القوى", null, null, null);
+        seedUser(uniId, "FAC-4102", "n.shammari@fbsu.edu.sa", hash, "د. نورة بنت عبدالله الشمري", "Dr. Noura A. Al-Shammari",
+                UserType.FACULTY, Role.FACULTY, "0503440102", ccis.getId(), "الأمن السيبراني والتشفير", null, null, null);
+        seedUser(uniId, "FAC-4103", "y.rashidi@fbsu.edu.sa", hash, "د. ياسر بن حمد الرشيدي", "Dr. Yasser H. Al-Rashidi",
+                UserType.FACULTY, Role.FACULTY, "0503440103", cba.getId(), "المحاسبة والمراجعة", null, null, null);
+        seedUser(uniId, "FAC-4104", "h.anazi@fbsu.edu.sa", hash, "د. هند بنت مطلق العنزي", "Dr. Hind M. Al-Anazi",
+                UserType.FACULTY, Role.FACULTY, "0503440104", csh.getId(), "الرياضيات التطبيقية", null, null, null);
+        seedUser(uniId, "FAC-4105", "m.sulami@fbsu.edu.sa", hash, "د. ماجد بن عيد السلمي", "Dr. Majed E. Al-Sulami",
+                UserType.FACULTY, Role.FACULTY, "0503440105", eng.getId(), "الهندسة الميكانيكية - الديناميكا الحرارية", null, null, null);
+        seedUser(uniId, "FAC-4106", "a.dosari@fbsu.edu.sa", hash, "د. أمل بنت حسن الدوسري", "Dr. Amal H. Al-Dosari",
+                UserType.FACULTY, Role.FACULTY, "0503440106", csh.getId(), "اللسانيات التطبيقية", null, null, null);
     }
 
     private User seedUser(

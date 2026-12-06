@@ -22,6 +22,8 @@ export interface TutoringSessionDto {
   totalPrice: number;
   currency: string;
   scheduleText: string;
+  startsAt?: string | null;
+  endsAt?: string | null;
   location: string;
   maxCapacity: number;
   enrolledCount: number;
@@ -41,7 +43,10 @@ export interface CreateTutoringSessionPayload {
   coveredScope: string;
   category: string;
   durationHours: number;
-  scheduleText: string;
+  /** Optional free-text label; the backend derives it when startsAt is given. */
+  scheduleText?: string;
+  /** Real start time (ISO instant), in the future. */
+  startsAt?: string;
   location: string;
   maxCapacity?: number;
 }
@@ -89,6 +94,8 @@ export function mapTutoringDtoToUi(dto: TutoringSessionDto): TutoringSession {
     durationHours: Number(dto.durationHours),
     totalPrice: Number(dto.totalPrice),
     dateTime: dto.scheduleText,
+    startsAt: dto.startsAt ?? null,
+    endsAt: dto.endsAt ?? null,
     location: dto.location,
     category: dto.category,
     rating: dto.rating != null ? Number(dto.rating) : null,

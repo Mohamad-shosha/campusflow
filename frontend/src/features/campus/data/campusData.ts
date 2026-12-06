@@ -15,7 +15,11 @@ export interface TutoringSession {
   hourlyRate: number;
   durationHours: number;
   totalPrice: number;
+  /** Free-text schedule label from the backend (fallback when startsAt is absent). */
   dateTime: string;
+  /** Real start/end as ISO instants (sessions created before V22 have none). */
+  startsAt?: string | null | undefined;
+  endsAt?: string | null | undefined;
   location: string;
   category: string;
   /** Always null until a review system exists (backend does not expose stored defaults) */

@@ -29,6 +29,9 @@ public record TutoringSessionResponse(
         BigDecimal totalPrice,
         String currency,
         String scheduleText,
+        /** Real start (null for sessions created before V22: use scheduleText). */
+        Instant startsAt,
+        Instant endsAt,
         String location,
         int maxCapacity,
         int enrolledCount,
@@ -77,6 +80,8 @@ public record TutoringSessionResponse(
                 s.getTotalPrice(),
                 s.getCurrency(),
                 s.getScheduleText(),
+                s.getStartsAt(),
+                s.getEndsAt(),
                 s.getLocation(),
                 s.getMaxCapacity(),
                 enrollments.size(),
@@ -108,7 +113,7 @@ public record TutoringSessionResponse(
         return new TutoringSessionResponse(id, sessionCode, tutorUserId, null, tutorNameAr, tutorNameEn,
                 tutorRoleAr, tutorRoleEn, tutorAvatarColor, courseCode, courseNameAr, courseNameEn,
                 coveredLectures, coveredScope, category, hourlyRate, durationHours, totalPrice, currency,
-                scheduleText, location, maxCapacity, enrolledCount, rating, reviewsCount, status,
+                scheduleText, startsAt, endsAt, location, maxCapacity, enrolledCount, rating, reviewsCount, status,
                 List.copyOf(names), List.copyOf(numbers), createdAt);
     }
 }
