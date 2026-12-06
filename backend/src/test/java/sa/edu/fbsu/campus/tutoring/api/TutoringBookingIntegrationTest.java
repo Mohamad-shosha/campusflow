@@ -113,6 +113,7 @@ class TutoringBookingIntegrationTest extends AbstractPostgresIntegrationTest {
                 "programming",
                 new BigDecimal("1.50"),
                 "الاثنين - 03:00 م",
+                null,
                 "معمل 102",
                 5
         );
@@ -192,6 +193,7 @@ class TutoringBookingIntegrationTest extends AbstractPostgresIntegrationTest {
                 "hardware",
                 BigDecimal.ONE,
                 "الأربعاء - 01:00 م",
+                null,
                 "قاعة A-04",
                 1
         );

@@ -124,7 +124,7 @@ describe('TutoringView (P6-03)', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /حجز الجلسة وسداد/i }));
+    fireEvent.click(screen.getByRole('button', { name: /احجز مقعدك/i }));
     expect(screen.getByTestId('book-tutoring-modal')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('confirm-book-tutoring-btn'));
@@ -167,11 +167,25 @@ describe('TutoringView (P6-03)', () => {
     fireEvent.click(screen.getByTestId('open-create-tutoring-btn'));
     expect(screen.getByTestId('create-tutoring-modal')).toBeInTheDocument();
 
+    const fill = (id: string, value: string) =>
+      fireEvent.change(document.getElementById(id)!, { target: { value } });
+    fill('tutoring-new-course-code', 'CS 399');
+    fill('tutoring-new-course-name', 'Compilers');
+    fill('tutoring-new-covered-scope-lectures', 'Chapters 1-2');
+    fill('tutoring-new-description-objectives', 'Lexing and parsing');
+    fill('tutoring-new-location', 'Central Library - Room 3');
+    fill('tutoring-new-date-time', '2099-01-04T16:30');
     fireEvent.click(screen.getByTestId('publish-tutoring-submit-btn'));
 
     await waitFor(() => {
       expect(tutoringApi.createSession).toHaveBeenCalledTimes(1);
       expect(onAddSession).toHaveBeenCalledWith(createdSession);
+    });
+    // The picked time is campus time (UTC+3), sent as an ISO instant.
+    expect(vi.mocked(tutoringApi.createSession).mock.calls[0]![0]).toMatchObject({
+      courseCode: 'CS 399',
+      startsAt: '2099-01-04T13:30:00.000Z',
+      maxCapacity: 10,
     });
   });
 
@@ -228,5 +242,42 @@ describe('TutoringView (P6-03)', () => {
       });
       expect(screen.getByTestId('tutoring-rating-TUT-101')).toHaveTextContent('4.5 (2)');
     });
+  });
+
+  it('groups dated sessions by day, soonest first, and reveals the rest with "Show more"', () => {
+    const base = INITIAL_TUTORING_SESSIONS[0]!;
+    const day = (n: number) => new Date(Date.now() + n * 24 * 3600 * 1000).toISOString();
+    // 14 sessions: two in three days, then twelve in five days (given out of order).
+    const sessions = Array.from({ length: 14 }, (_, i) => ({
+      ...base,
+      id: `TUT-G${i}`,
+      courseCode: `GRP ${i}`,
+      startsAt: i < 12 ? day(5) : day(3),
+    }));
+
+    render(
+      <TutoringView
+        sessions={sessions}
+        isAr={false}
+        currentUser={{ id: 'x', name: 'x', role: 'STUDENT', walletBalance: 0 }}
+        onOpenTuition={vi.fn()}
+        onBookSuccess={vi.fn()}
+        onAddSession={vi.fn()}
+      />
+    );
+
+    const headings = screen
+      .getAllByRole('heading', { level: 4 })
+      .filter(h => h.closest('.tt-day-head'));
+    expect(headings).toHaveLength(2);
+    // The two sessions three days out come first.
+    const cards = screen.getAllByTestId(/^tutoring-card-/);
+    expect(cards).toHaveLength(12);
+    expect(cards[0]).toHaveAttribute('data-testid', 'tutoring-card-TUT-G12');
+    expect(cards[1]).toHaveAttribute('data-testid', 'tutoring-card-TUT-G13');
+
+    fireEvent.click(screen.getByRole('button', { name: /show more \(2 more\)/i }));
+    expect(screen.getAllByTestId(/^tutoring-card-/)).toHaveLength(14);
+    expect(screen.queryByRole('button', { name: /show more/i })).toBeNull();
   });
 });

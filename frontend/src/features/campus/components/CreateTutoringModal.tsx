@@ -3,6 +3,7 @@ import { X, BookOpen, Plus, AlertCircle } from 'lucide-react';
 import type { TutoringSession } from '../data/campusData';
 import { tutoringApi } from '../api/tutoringApi';
 import { soundFX } from '../../../shared/utils/sound';
+import { TUTORING_CATEGORIES, categoryLabel } from '../utils/tutoringCategories';
 import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface CreateTutoringModalProps {
@@ -17,27 +18,39 @@ export interface CreateTutoringModalProps {
   onSubmit: (newSession: TutoringSession) => void;
 }
 
+/** "YYYY-MM-DDTHH:mm" in campus time (Riyadh, UTC+3, no daylight saving). */
+const toCampusLocal = (date: Date): string =>
+  new Date(date.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 16);
+
+/** The value of a datetime-local field, read as campus time, as an ISO instant. */
+export const campusLocalToIso = (local: string): string =>
+  new Date(`${local}:00+03:00`).toISOString();
+
+/** Next working day (Sunday to Thursday) at 16:00 campus time. */
+const defaultStartLocal = (now: Date = new Date()): string => {
+  const day = new Date(now.getTime() + 3 * 3600 * 1000);
+  do {
+    day.setUTCDate(day.getUTCDate() + 1);
+  } while (day.getUTCDay() === 5 || day.getUTCDay() === 6);
+  return `${day.toISOString().slice(0, 10)}T16:00`;
+};
+
 export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
   isOpen,
   isAr,
   onClose,
   onSubmit,
 }) => {
-  const [courseCode, setCourseCode] = useState<string>('CS 210');
-  const [courseName, setCourseName] = useState<string>(
-    'هياكل البيانات والخوارزميات (Data Structures)'
-  );
-  const [coveredLectures, setCoveredLectures] = useState<string>(
-    'المحاضرات 3 إلى 6 (Trees & Graphs)'
-  );
-  const [coveredScope, setCoveredScope] = useState<string>(
-    'حل أسئلة الواجبات وتطبيقات عملية على شجرة البحث الثنائية.'
-  );
+  const [courseCode, setCourseCode] = useState<string>('');
+  const [courseName, setCourseName] = useState<string>('');
+  const [coveredLectures, setCoveredLectures] = useState<string>('');
+  const [coveredScope, setCoveredScope] = useState<string>('');
   const [hourlyRate] = useState<number>(70);
   const [durationHours, setDurationHours] = useState<number>(1);
-  const [dateTime, setDateTime] = useState<string>('الأربعاء القادم - 03:00 م');
-  const [location, setLocation] = useState<string>('معمل الحاسب 102 (Computer Lab 102)');
+  const [startsAtLocal, setStartsAtLocal] = useState<string>(() => defaultStartLocal());
+  const [location, setLocation] = useState<string>('');
   const [category, setCategory] = useState<string>('programming');
+  const [maxCapacity, setMaxCapacity] = useState<number>(10);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -63,9 +76,9 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
         coveredScope,
         category,
         durationHours,
-        scheduleText: dateTime,
+        startsAt: campusLocalToIso(startsAtLocal),
         location,
-        maxCapacity: 10,
+        maxCapacity,
       });
       soundFX.playSuccess();
       onSubmit(created);
@@ -170,6 +183,7 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
               type="text"
               className="form-control"
               value={courseCode}
+              placeholder={isAr ? 'مثال: CS 212' : 'e.g. CS 212'}
               onChange={e => setCourseCode(e.target.value)}
               required
             />
@@ -184,6 +198,7 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
               type="text"
               className="form-control"
               value={courseName}
+              placeholder={isAr ? 'مثال: تراكيب البيانات' : 'e.g. Data Structures'}
               onChange={e => setCourseName(e.target.value)}
               required
             />
@@ -200,9 +215,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
                 value={category}
                 onChange={e => setCategory(e.target.value)}
               >
-                <option value="programming">{isAr ? 'برمجة وحاسب' : 'Programming'}</option>
-                <option value="math">{isAr ? 'رياضيات وهندسة' : 'Math & Eng'}</option>
-                <option value="hardware">{isAr ? 'تصميم منطقي' : 'Hardware / Logic'}</option>
+                {TUTORING_CATEGORIES.map(cat => (
+                  <option key={cat} value={cat}>
+                    {categoryLabel(cat, isAr)}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -246,6 +263,7 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
               type="text"
               className="form-control"
               value={coveredLectures}
+              placeholder={isAr ? 'مثال: الفصول 3 إلى 5' : 'e.g. Chapters 3 to 5'}
               onChange={e => setCoveredLectures(e.target.value)}
               required
             />
@@ -260,6 +278,11 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
               className="form-control"
               rows={2}
               value={coveredScope}
+              placeholder={
+                isAr
+                  ? 'ماذا سيتعلم الحاضرون؟ مثال: حل أسئلة الاختبارات السابقة'
+                  : 'What will attendees learn? e.g. past exam questions'
+              }
               onChange={e => setCoveredScope(e.target.value)}
               required
             />
@@ -268,14 +291,15 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div className="form-group">
               <label htmlFor="tutoring-new-date-time" className="form-label">
-                {isAr ? 'الموعد والتاريخ:' : 'Date & Time:'}
+                {isAr ? 'موعد البدء (بتوقيت الجامعة):' : 'Starts at (campus time):'}
               </label>
               <input
                 id="tutoring-new-date-time"
-                type="text"
+                type="datetime-local"
                 className="form-control"
-                value={dateTime}
-                onChange={e => setDateTime(e.target.value)}
+                value={startsAtLocal}
+                min={toCampusLocal(new Date())}
+                onChange={e => setStartsAtLocal(e.target.value)}
                 required
               />
             </div>
@@ -289,7 +313,28 @@ export const CreateTutoringModal: FC<CreateTutoringModalProps> = ({
                 type="text"
                 className="form-control"
                 value={location}
+                placeholder={
+                  isAr ? 'مثال: المكتبة المركزية - غرفة 3' : 'e.g. Central Library - Room 3'
+                }
                 onChange={e => setLocation(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="tutoring-new-capacity" className="form-label">
+                {isAr ? 'عدد المقاعد:' : 'Seats:'}
+              </label>
+              <input
+                id="tutoring-new-capacity"
+                type="number"
+                className="form-control"
+                min={1}
+                max={50}
+                value={maxCapacity}
+                onChange={e =>
+                  setMaxCapacity(Math.min(50, Math.max(1, Number(e.target.value) || 1)))
+                }
                 required
               />
             </div>

@@ -1,11 +1,11 @@
 import { registerStudent } from './support/api';
 import { expectNoA11yViolations } from './support/a11y';
-import { test, expect, LOCALES, tag, goTo } from './support/fixtures';
+import { test, expect, LOCALES, tag, goTo, WALK_TIMEOUT } from './support/fixtures';
 import { PAGES } from './support/pages';
 
 for (const locale of LOCALES) {
   test(`accessibility on a 360px phone ${tag(locale)}`, async ({ page, request, openApp }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(WALK_TIMEOUT);
     const student = await registerStudent(request, 'A11y');
     await openApp({ ...locale, session: student });
     await expectNoA11yViolations(page, 'home (360px)');

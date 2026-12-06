@@ -425,7 +425,48 @@ public class RoomsDataSeeder implements CommandLineRunner {
                 "Technician supervision required for soldering stations and 3D printers"
         );
 
+        correctLegacyRooms();
+        seedCatalogRooms(uniId);
+
         log.info("--- [RoomsDataSeeder] Initialized collaborative study rooms and lab bookings ---");
+    }
+
+    /** "معمل ... (Computer Lab 102)": the first rooms carried their English name in brackets. */
+    private static final java.util.regex.Pattern BRACKETED_ENGLISH = java.util.regex.Pattern.compile("\\([A-Za-z][^)]*\\)\\s*$");
+
+    /**
+     * The first ten rooms mixed English into their Arabic names and spelled the same building three
+     * ways, so the building filter split one building in two. Correct that copy once: a room whose
+     * Arabic name no longer ends in bracketed English is left alone.
+     */
+    private void correctLegacyRooms() {
+        RoomsCatalog.LEGACY_FIXES.forEach((code, fix) -> roomRepository.findByRoomCodeForUpdate(code).ifPresent(room -> {
+            if (room.getNameAr() == null || !BRACKETED_ENGLISH.matcher(room.getNameAr()).find()) {
+                return;
+            }
+            room.setNameAr(fix.nameAr());
+            room.setBuildingAr(fix.buildingAr());
+            room.setBuildingEn(fix.buildingEn());
+            room.setTypeBadgeAr(fix.typeAr());
+            roomRepository.save(room);
+        }));
+    }
+
+    /** Rooms added in P8-06 (insert-only). */
+    private void seedCatalogRooms(UUID uniId) {
+        for (RoomsCatalog.Room c : RoomsCatalog.ROOMS) {
+            if (roomRepository.existsByRoomCode(c.code())) {
+                continue;
+            }
+            StudyRoom room = new StudyRoom(uniId, c.code(), c.nameAr(), c.nameEn(), c.buildingAr(), c.buildingEn(),
+                    c.capacityAr(), c.capacityEn(), c.typeAr(), c.typeEn(), c.specsAr(), c.specsEn(),
+                    "متاحة للحجز الآن", "Available now", RoomStatus.AVAILABLE, c.order());
+            if (c.requirementAr() != null) {
+                room.setRequirementNoteAr(c.requirementAr());
+                room.setRequirementNoteEn(c.requirementEn());
+            }
+            roomRepository.save(room);
+        }
     }
 
     private void ensureRequirementNote(String roomCode, String noteAr, String noteEn) {

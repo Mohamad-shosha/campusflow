@@ -69,8 +69,11 @@ public class OfficeHoursService {
             return List.of();
         }
         List<UUID> ids = profiles.stream().map(FacultyOfficeProfile::getId).toList();
+        // Past windows are history, not something to book: keep the public list to what has not ended.
+        Instant now = Instant.now();
         Map<UUID, List<OfficeHourSlot>> slotsByProfile = slotRepository.findByProfileIdsOrderByStartTimeAsc(ids)
                 .stream()
+                .filter(s -> s.getEndTime() == null || s.getEndTime().isAfter(now))
                 .collect(Collectors.groupingBy(s -> s.getProfile().getId()));
 
         return profiles.stream()

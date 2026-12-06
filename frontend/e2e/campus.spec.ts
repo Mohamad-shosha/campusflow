@@ -31,23 +31,22 @@ for (const locale of LOCALES) {
       // A fresh tutor publishes a one-seat session, so the test never depends on (or fills up)
       // the seeded sessions: enrolments cannot be cancelled, and full sessions hide the button.
       const tutor = await registerStudent(request, 'Tutor');
-      const published = await postJson<{ sessionCode: string; totalPrice: number }>(
-        request,
-        '/tutoring/sessions',
-        tutor,
-        {
-          courseCode: `E2E-${Date.now().toString(36).toUpperCase()}`,
-          courseNameAr: 'مراجعة اختبار',
-          courseNameEn: 'E2E review',
-          coveredLectures: '1-3',
-          coveredScope: 'End-to-end test session',
-          category: 'general',
-          durationHours: 1,
-          scheduleText: 'Sun 10:00',
-          location: 'Library',
-          maxCapacity: 1,
-        }
-      );
+      const published = await postJson<{
+        sessionCode: string;
+        courseCode: string;
+        totalPrice: number;
+      }>(request, '/tutoring/sessions', tutor, {
+        courseCode: `E2E-${Date.now().toString(36).toUpperCase()}`,
+        courseNameAr: 'مراجعة اختبار',
+        courseNameEn: 'E2E review',
+        coveredLectures: '1-3',
+        coveredScope: 'End-to-end test session',
+        category: 'general',
+        durationHours: 1,
+        startsAt: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString(),
+        location: 'Library',
+        maxCapacity: 1,
+      });
       expect(published.status, 'tutor publishes a session').toBe(201);
       const { sessionCode } = published.json;
       const tutorBefore = await balance(request, tutor);
@@ -56,6 +55,8 @@ for (const locale of LOCALES) {
       await topUp(request, student, 300);
       await openApp({ ...locale, session: student });
       await goTo(page, 'tutoring');
+      // Find it the way a student would: the list is long and paged, so search by course code.
+      await page.getByTestId('tutoring-search').fill(published.json.courseCode);
 
       const bookButton = page.getByTestId(`book-tutoring-btn-${sessionCode}`);
       await expect(bookButton).toBeEnabled();

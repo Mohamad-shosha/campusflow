@@ -1,6 +1,14 @@
 import { login, registerStudent, SEEDED } from './support/api';
 import { expectNoA11yViolations } from './support/a11y';
-import { test, expect, LOCALES, tag, goTo, hasHorizontalOverflow } from './support/fixtures';
+import {
+  test,
+  expect,
+  LOCALES,
+  tag,
+  goTo,
+  hasHorizontalOverflow,
+  WALK_TIMEOUT,
+} from './support/fixtures';
 import { PAGES } from './support/pages';
 
 /** Desktop and tablet widths. The 360px phone run lives in a11y.mobile.spec.ts. */
@@ -29,7 +37,7 @@ for (const viewport of VIEWPORTS) {
         request,
         openApp,
       }) => {
-        test.setTimeout(120_000);
+        test.setTimeout(WALK_TIMEOUT);
         const student = await registerStudent(request, 'A11y');
         await openApp({ ...locale, session: student });
         await expectNoA11yViolations(page, 'home');
@@ -42,7 +50,7 @@ for (const viewport of VIEWPORTS) {
 
       test('signed in: the main dialogs', async ({ page, request, openApp }) => {
         // Up to eight axe scans (one per dialog and bay status); each takes seconds under load.
-        test.setTimeout(120_000);
+        test.setTimeout(WALK_TIMEOUT);
         const student = await registerStudent(request, 'A11y');
         await openApp({ ...locale, session: student });
 
@@ -80,7 +88,7 @@ for (const viewport of VIEWPORTS) {
 
 for (const locale of LOCALES) {
   test(`accessibility: the form dialogs ${tag(locale)}`, async ({ page, request, openApp }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(WALK_TIMEOUT);
     // Registration form (signed out).
     await openApp(locale);
     await page.getByTestId('header-auth-btn').click();

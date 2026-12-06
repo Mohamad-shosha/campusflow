@@ -6,6 +6,8 @@ import sa.edu.fbsu.campus.identity.domain.User;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -60,6 +62,10 @@ public class TutoringSession extends BaseTenantEntity {
 
     @Column(name = "schedule_text", nullable = false, length = 160)
     private String scheduleText;
+
+    /** Real start instant (V22). Null only for sessions created before it existed. */
+    @Column(name = "starts_at")
+    private Instant startsAt;
 
     @Column(name = "location", nullable = false, length = 220)
     private String location;
@@ -214,6 +220,36 @@ public class TutoringSession extends BaseTenantEntity {
 
     public void setStatus(TutoringSessionStatus status) {
         this.status = status;
+    }
+
+    public Instant getStartsAt() {
+        return startsAt;
+    }
+
+    /** End of the session, or null when it has no real start time. */
+    public Instant getEndsAt() {
+        if (startsAt == null) {
+            return null;
+        }
+        long minutes = durationHours.multiply(BigDecimal.valueOf(60)).longValue();
+        return startsAt.plus(Duration.ofMinutes(minutes));
+    }
+
+    /** Sets the real start time and the human label shown alongside it. */
+    public void scheduleAt(Instant startsAt, String scheduleText) {
+        this.startsAt = startsAt;
+        this.scheduleText = scheduleText;
+    }
+
+    /** True once the session has started: it can no longer be booked. */
+    public boolean hasStarted(Instant now) {
+        return startsAt != null && !startsAt.isAfter(now);
+    }
+
+    /** True once the session is over: it no longer belongs in the public list. */
+    public boolean hasEnded(Instant now) {
+        Instant end = getEndsAt();
+        return end != null && !end.isAfter(now);
     }
 }
 

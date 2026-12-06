@@ -1,13 +1,16 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end suite (P8-02). Runs against a running stack: the Docker Compose app on
- * http://localhost by default (nginx -> Spring Boot -> PostgreSQL), or E2E_BASE_URL.
+ * End-to-end suite (P8-02). The tests register users and create bookings and payments, so they
+ * run against a throwaway stack, never the development database:
  *
- *   docker compose up -d --build --wait
- *   npm run e2e
+ *   npm run e2e         # starts docker-compose.e2e.yml (fresh DB), runs, then deletes it
+ *   npm run e2e:stack   # against an already running disposable stack at E2E_BASE_URL (CI)
+ *
+ * Without E2E_BASE_URL the default is the isolated stack's port, so a bare `playwright test`
+ * cannot write test data into the dev stack on http://localhost.
  */
-const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost';
+const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8090';
 
 export default defineConfig({
   testDir: './e2e',

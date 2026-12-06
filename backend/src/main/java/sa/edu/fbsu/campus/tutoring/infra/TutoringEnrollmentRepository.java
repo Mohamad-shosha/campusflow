@@ -34,6 +34,10 @@ public interface TutoringEnrollmentRepository extends JpaRepository<TutoringEnro
 
     long countBySessionIdAndStatus(UUID sessionId, TutoringEnrollmentStatus status);
 
+    /** Enrollments made by real users, i.e. not pre-enrolled by the dev seeder ("seed-enroll-..."). */
+    @Query("SELECT COUNT(e) FROM TutoringEnrollment e WHERE e.session.id = :sessionId AND e.idempotencyKey NOT LIKE 'seed-enroll-%'")
+    long countNonSeedEnrollments(@Param("sessionId") UUID sessionId);
+
     Optional<TutoringEnrollment> findByIdempotencyKey(String idempotencyKey);
 
     @Query("SELECT COALESCE(SUM(e.amountPaid), 0) FROM TutoringEnrollment e WHERE e.universityId = :universityId AND e.status = :status")

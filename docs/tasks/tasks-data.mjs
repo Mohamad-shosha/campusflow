@@ -471,6 +471,15 @@ export const tasks = [
     accept: ['قائمة PDPL مكتملة'],
     tests: ['مراجعة + اختبارات اللوج بدون PII'], blockedBy: ['Q17'],
   }),
+  T('P8-06', 'Realistic campus data + campus services UI redesign', {
+    status: 'In Progress', pr: 'PR (feat/P8-06-campus-data-ui)',
+    pri: 'High', cx: 'L', deps: ['P8-03'], branch: 'feat/P8-06-campus-data-ui',
+    goal: 'بيانات واقعية متكاملة (أسماء خيالية وفق PDPL) للشروحات والساعات المكتبية والقاعات والحافلات، وتصميم احترافي لبطاقاتها مع تصفح مريح.',
+    files: ['backend/**/common/seed/*', 'db/migration/V22+', 'frontend/src/features/campus/**', 'frontend/src/features/transit/**'],
+    steps: ['مواعيد حقيقية للشروحات (starts_at)', 'بيانات واقعية لكل خدمة', 'إعادة تصميم البطاقات والقوائم (فرز، فلاتر، عرض المزيد)', 'تحقق AR/EN وفاتح/داكن وجوال'],
+    accept: ['لا بيانات اختبار ظاهرة', 'لا جلسات منتهية في القوائم', 'axe بدون مخالفات حرجة', 'كل اختبارات e2e خضراء'],
+    tests: ['Integration (seed + API)', 'Component', 'Playwright + axe'], blockedBy: [],
+  }),
 
   // ---------------- P9 ----------------
   T('P9-01', 'Production compose/config, secrets handling', {

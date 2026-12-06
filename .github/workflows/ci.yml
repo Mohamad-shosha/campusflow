@@ -142,7 +142,7 @@ jobs:
         env:
           CI: 'true'
           E2E_BASE_URL: http://localhost
-        run: npm run e2e
+        run: npm run e2e:stack
 
       - name: Upload Playwright Report
         if: failure()

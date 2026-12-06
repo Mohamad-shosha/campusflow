@@ -104,6 +104,13 @@ const NAV_GROUP: Record<string, string> = {
   tuition: 'finance',
 };
 
+/**
+ * Time budget for a test that walks every page or runs many axe scans. Each page costs a few
+ * seconds locally, but on a CI runner the browsers share the CPU with the whole Docker stack and
+ * a 12-page walk with an axe scan per page took ~2.6 minutes (reproduced on Linux at 2 CPUs).
+ */
+export const WALK_TIMEOUT = process.env.CI ? 300_000 : 120_000;
+
 /** Navigates through the real header menu (desktop dropdowns or the mobile panel). */
 export async function goTo(page: Page, tab: string) {
   const mobileToggle = page.locator('.cf-menu-toggle');

@@ -3,7 +3,14 @@ import { X, Calendar, UserCheck, AlertCircle, LogIn } from 'lucide-react';
 import type { FacultyMember } from '../data/campusData';
 import { officeHoursApi } from '../api/officeHoursApi';
 import { soundFX } from '../../../shared/utils/sound';
-import { slotDayLabel, slotKey, upcomingSlots } from '../utils/officeHourSlots';
+import {
+  dayShortLabel,
+  groupSlotsByDay,
+  slotDayLabel,
+  slotKey,
+  upcomingSlots,
+} from '../utils/officeHourSlots';
+import './office-hours.css';
 import { useDialog } from '@/shared/hooks/useDialog';
 
 export interface BookOfficeHoursModalProps {
@@ -235,46 +242,48 @@ export const BookOfficeHoursModal: FC<BookOfficeHoursModalProps> = ({
             <label className="form-label">
               {isAr ? 'اختر الفترة الزمنية المتاحة:' : 'Select Available Slot:'}
             </label>
-            <div className="time-slots-picker-grid">
-              {visibleSlots.map((slot, idx) => {
-                const isSelected = slotKey(slot) === selectedSlot && slot.available;
-                return (
-                  <button
-                    key={slot.id || `${slot.time}-${idx}`}
-                    type="button"
-                    className={`time-slot-btn ${slot.available ? '' : 'disabled'} ${isSelected ? 'active' : ''}`}
-                    disabled={!slot.available || isSubmitting}
-                    title={slot.bookedNote ? (isAr ? 'محجوز' : 'Booked') : ''}
-                    onClick={() => {
-                      soundFX.playClick();
-                      setSelectedSlot(slotKey(slot));
-                    }}
-                    style={
-                      isSelected
-                        ? {
-                            borderColor: 'var(--fbsu-primary)',
-                            background: 'rgba(17,110,99,0.2)',
-                            color: 'var(--text-strong)',
-                          }
-                        : {}
-                    }
-                  >
-                    {slot.startTime && (
-                      <div
-                        style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: 700 }}
-                      >
-                        {slotDayLabel(slot, isAr)}
-                      </div>
-                    )}
-                    <div style={{ fontWeight: 800 }}>
-                      {isAr ? slot.time : slot.timeEn || slot.time}
-                    </div>
-                    <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)', fontWeight: 600 }}>
-                      {isAr ? slot.duration : slot.durationEn || slot.duration}
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="oh-modal-days">
+              {groupSlotsByDay(visibleSlots).map(day => (
+                <div key={day.key} className="oh-modal-day">
+                  {day.key !== 'undated' && (
+                    <span className="oh-day-label">{dayShortLabel(day.key, isAr)}</span>
+                  )}
+                  <div className="time-slots-picker-grid">
+                    {day.slots.map((slot, idx) => {
+                      const isSelected = slotKey(slot) === selectedSlot && slot.available;
+                      return (
+                        <button
+                          key={slot.id || `${slot.time}-${idx}`}
+                          type="button"
+                          className={`time-slot-btn ${slot.available ? '' : 'disabled'} ${isSelected ? 'active' : ''}`}
+                          disabled={!slot.available || isSubmitting}
+                          aria-pressed={isSelected}
+                          aria-label={`${slot.startTime ? `${slotDayLabel(slot, isAr)} ` : ''}${
+                            isAr ? slot.time : slot.timeEn || slot.time
+                          }${slot.available ? '' : isAr ? ' (محجوز)' : ' (booked)'}`}
+                          onClick={() => {
+                            soundFX.playClick();
+                            setSelectedSlot(slotKey(slot));
+                          }}
+                        >
+                          <div style={{ fontWeight: 800 }}>
+                            {isAr ? slot.time : slot.timeEn || slot.time}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '0.65rem',
+                              color: 'var(--text-dim)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {isAr ? slot.duration : slot.durationEn || slot.duration}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
